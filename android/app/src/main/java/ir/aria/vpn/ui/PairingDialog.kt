@@ -184,7 +184,7 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
                     )
                     Button(
                         onClick = ::startPairing,
-                        enabled = !busy && workerUrl.isNotBlank() && portalUrl.isNotBlank(),
+                        enabled = !busy && workerUrl.isNotBlank(),
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(if (busy) "در حال آماده‌سازی..." else "ساخت کد و QR") }
                 } else {
