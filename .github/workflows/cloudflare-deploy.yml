@@ -78,7 +78,7 @@ jobs:
             local definition="$2"
             local schema
             schema="$(npx --yes wrangler@4 d1 execute "$DB" --remote --command "PRAGMA table_info(pairing_sessions)" --json)"
-            if ! printf '%s' "$schema" | grep -q "\\"name\\": \\"$column\\""; then
+            if ! printf '%s' "$schema" | grep -Fq "$column"; then
               echo "Adding missing pairing_sessions.$column"
               npx --yes wrangler@4 d1 execute "$DB" --remote --command "ALTER TABLE pairing_sessions ADD COLUMN $column $definition"
             else
