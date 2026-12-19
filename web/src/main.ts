@@ -115,9 +115,7 @@ async function connect() {
   if (!/^https:\/\//i.test(base) && !/^http:\/\/localhost(?::\d+)?$/i.test(base)) {
     setStatus("نشانی سرویس باید HTTPS باشد (به‌جز localhost برای توسعه).", "error"); return;
   }
-  if (!/^[0-9a-f-]{36}$/i.test(pairingId) || !/^\d{8}$/.test(code)) {
-    setStatus("شناسه نشست و کد هشت‌رقمی را بررسی کن.", "error"); return;
-  }
+  if (!/^\\d{8}$/.test(code)) {\n    setStatus("کد اتصال باید دقیقاً ۸ رقم باشد.", "error"); return;\n  }
   const button = document.querySelector<HTMLButtonElement>("#connect")!;
   button.disabled = true;
   setStatus("در حال برقراری ارتباط امن...");
