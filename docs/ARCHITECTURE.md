@@ -26,3 +26,13 @@ The VPN connection is owned by a service, not by the main screen. The app UI obs
 ## Large subscriptions
 
 Parse subscriptions off the UI thread. Store normalized entries locally, then apply pagination and search in the TV interface. Never render hundreds of rows at once.
+
+
+## User-owned server configurations
+
+- The application ships with an empty server list. No provider, endpoint, subscription URL, credential, or sample server is bundled as a usable profile.
+- A user adds a profile by entering an individual supported share link or their own HTTPS subscription URL.
+- Subscription contents are parsed and stored locally in the encrypted Android app store.
+- A future web portal must follow the same rule: it starts empty and only edits data explicitly supplied by the user.
+- Demo fixtures, if ever used in automated tests, must be synthetic test data and must never be included in release builds or production sync payloads.
+- The Worker and D1 database must never receive plaintext server credentials; only client-encrypted sync payloads may be stored.
