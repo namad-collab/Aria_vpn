@@ -59,7 +59,6 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
     val scope = rememberCoroutineScope()
 
     var workerUrl by remember { mutableStateOf(saved.workerUrl) }
-    var portalUrl by remember { mutableStateOf(saved.portalUrl) }
     var session by remember { mutableStateOf<TvPairingSession?>(null) }
     var aesKey by remember { mutableStateOf<ByteArray?>(null) }
     var confirmationCode by remember { mutableStateOf<String?>(null) }
@@ -112,7 +111,7 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
                 session = null
                 aesKey = null
                 confirmationCode = null
-                session = withContext(Dispatchers.IO) { api.createSession(workerUrl, portalUrl) }
+                session = withContext(Dispatchers.IO) { api.createSession(workerUrl, workerUrl) }
                 message = "کد و QR ساخته شد. یکی از دو روش را با موبایل انجام دهید."
             } catch (error: Exception) {
                 message = error.message ?: "ساخت نشست ناموفق بود."
@@ -176,18 +175,12 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (activeSession == null) {
-                    Text("هر دو نشانی باید HTTPS باشند. کد و QR به یک نشست مشترک متصل می‌شوند.")
+                    Text("پنل وب و سرویس همگام‌سازی روی همین نشانی اجرا می‌شوند. کد و QR به یک نشست مشترک متصل خواهند شد.")
                     OutlinedTextField(
                         value = workerUrl, onValueChange = { workerUrl = it },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("نشانی Cloudflare Worker") },
-                        placeholder = { Text("https://your-worker.workers.dev") }
-                    )
-                    OutlinedTextField(
-                        value = portalUrl, onValueChange = { portalUrl = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("نشانی پنل وب") },
-                        placeholder = { Text("https://your-domain.example") }
+                        label = { Text("نشانی سرویس و پنل وب Aria VPN") },
+                        placeholder = { Text("https://aria-vpn-sync.your-subdomain.workers.dev") }
                     )
                     Button(
                         onClick = ::startPairing,
