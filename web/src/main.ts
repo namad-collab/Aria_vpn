@@ -14,7 +14,7 @@ type PairingState = {
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 const enc = new TextEncoder();
-const apiDefault = (import.meta as ImportMeta & { env: { VITE_API_BASE_URL?: string } }).env.VITE_API_BASE_URL ?? "";
+const apiDefault = window.location.origin;
 
 function takeQrFragment(): { pairingId: string; code: string } | null {
   const fragment = new URLSearchParams(location.hash.slice(1));
@@ -75,8 +75,7 @@ function render() {
         <div class="eyebrow">اتصال تلویزیون به موبایل</div>
         <h1>سرورهایت را همگام‌سازی کن</h1>
         <p class="intro">کد نمایش‌داده‌شده روی تلویزیون را وارد کن یا این صفحه را با QR تلویزیون باز کن. هر دو روش به یک نشست متصل می‌شوند.</p>
-        <label for="apiBase">نشانی سرویس همگام‌سازی</label>
-        <input id="apiBase" type="url" dir="ltr" placeholder="https://your-worker.example.workers.dev" value="${escapeHtml(apiDefault)}" autocomplete="url" />
+        <p class="origin-note">این پنل و سرویس همگام‌سازی روی یک نشانی امن اجرا می‌شوند: <bdi dir="ltr">${escapeHtml(apiDefault)}</bdi></p>
         <div class="two-fields">
           <div><label for="pairingId">شناسه نشست</label><input id="pairingId" dir="ltr" placeholder="شناسه روی تلویزیون" value="${escapeHtml(qrEntry?.pairingId ?? "")}" /></div>
           <div><label for="pairCode">کد ۸ رقمی</label><input id="pairCode" dir="ltr" inputmode="numeric" maxlength="8" placeholder="۰۰۰۰۰۰۰۰" value="${escapeHtml(qrEntry?.code ?? "")}" /></div>
@@ -111,7 +110,7 @@ function escapeHtml(value: string): string {
 }
 
 async function connect() {
-  const base = document.querySelector<HTMLInputElement>("#apiBase")!.value.trim();
+  const base = window.location.origin;
   const pairingId = document.querySelector<HTMLInputElement>("#pairingId")!.value.trim();
   const code = document.querySelector<HTMLInputElement>("#pairCode")!.value.trim();
   if (!/^https:\/\//i.test(base) && !/^http:\/\/localhost(?::\d+)?$/i.test(base)) {
@@ -141,7 +140,6 @@ async function connect() {
     document.querySelector<HTMLElement>("#confirmationCode")!.textContent = pairing.confirmationCode;
     document.querySelector<HTMLElement>("#syncArea")!.hidden = false;
     setStatus("اتصال برقرار شد. کد تأیید را با تلویزیون مقایسه کن.", "success");
-    document.querySelector<HTMLInputElement>("#apiBase")!.disabled = true;
   } catch (error) {
     setStatus(error instanceof Error ? error.message : "اتصال ناموفق بود.", "error");
   } finally {
