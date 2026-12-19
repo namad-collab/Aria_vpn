@@ -13,6 +13,13 @@ Open the `android/` directory as a project. Install Android SDK Platform 36 and 
 ## Current implementation
 The first screen is a UI scaffold with sample server rows, search, pagination, visible focus styling, and connection-state placeholders.
 
+The data layer now includes:
+- A common server profile model for SSH, VMess, VLESS, Trojan, and Shadowsocks share links.
+- Subscription text parsing, including base64-wrapped link lists and VMess JSON links.
+- An app-private AES-256-GCM encrypted file store backed by Android Keystore. Connection URIs can contain credentials and must never be logged or sent to analytics.
+
+Parser support is intentionally limited to share-link formats. It does not yet parse provider-specific YAML/JSON subscription formats, fetch remote subscription URLs, or establish connections. Unsupported or malformed links are skipped.
+
 The VPN service is registered in the manifest only. It deliberately does not establish a tunnel. The Connect action remains disabled until a supported VPN engine is integrated and tested.
 
 ## TV testing
