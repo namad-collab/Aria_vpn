@@ -112,7 +112,7 @@ function escapeHtml(value: string): string {
 async function connect() {
   const base = window.location.origin;
   const code = document.querySelector<HTMLInputElement>("#pairCode")!.value.trim();
-  if (!/^https:\/\//i.test(base) && !/^http:\/\/localhost(?::\\d+)?$/i.test(base)) {
+  if (!/^https:\/\//i.test(base) && !/^http:\/\/localhost(?::\d+)?$/i.test(base)) {
     setStatus("نشانی سرویس باید HTTPS باشد (به‌جز localhost برای توسعه).", "error"); return;
   }
   if (!/^\d{8}$/.test(code)) {
