@@ -2,7 +2,7 @@ name = "aria-vpn-sync"
 main = "src/index.ts"
 compatibility_date = "2026-12-19"
 
-# Bind the production D1 database after creating it in Cloudflare.
+# D1_DATABASE_ID is injected by the deployment workflow from the GitHub Actions variable.
 # Never put account IDs, API tokens, or secret values in this public file.
 [[d1_databases]]
 binding = "DB"
@@ -12,3 +12,9 @@ migrations_dir = "migrations"
 
 [vars]
 APP_ENV = "development"
+
+# Host the responsive mobile portal and API on the same HTTPS origin.
+[assets]
+directory = "../web/dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/health", "/v1/*"]
