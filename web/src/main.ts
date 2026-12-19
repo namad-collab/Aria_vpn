@@ -129,11 +129,8 @@ async function connect() {
       method: "POST",
       body: JSON.stringify({ pairing_id: pairingId, code, mobile_public_key: base64url(publicKey) })
     });
-    const peerPublic = fromBase64url((await api<{ mobile_public_key?: string }>(base, "/v1/pairing/" + encodeURIComponent(pairingId) + "/status")).mobile_public_key ?? "");
-    void peerPublic;
-    // The TV public key is returned by the claim response in protocol v1.
     const claimWithKey = claim as typeof claim & { tv_public_key?: string };
-    if (!claimWithKey.tv_public_key) throw new Error("کلید عمومی تلویزیون از سرویس دریافت نشد؛ API باید به‌روزرسانی شود.");
+    if (!claimWithKey.tv_public_key) throw new Error("کلید عمومی تلویزیون از سرویس دریافت نشد.");
     const shared = x25519.getSharedSecret(privateKey, fromBase64url(claimWithKey.tv_public_key));
     const aesKey = hkdf(sha256, shared, enc.encode(pairingId), enc.encode("aria-vpn-sync-v1"), 32);
     const fingerprint = sha256(new Uint8Array([...aesKey, ...enc.encode("aria-vpn-confirm-v1")]));
