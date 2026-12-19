@@ -1,0 +1,14 @@
+name = "aria-vpn-sync"
+main = "src/index.ts"
+compatibility_date = "2026-12-19"
+
+# Bind the production D1 database after creating it in Cloudflare.
+# Never put account IDs, API tokens, or secret values in this public file.
+[[d1_databases]]
+binding = "DB"
+database_name = "aria-vpn-sync"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+APP_ENV = "development"
