@@ -185,6 +185,8 @@ async function upload() {
     pairing.aesKey.fill(0);
     pairing = null;
     setStatus("اطلاعات به‌صورت رمزنگاری‌شده ارسال شد. تلویزیون می‌تواند آن را دریافت کند.", "success");
+    document.querySelector<HTMLTextAreaElement>("#serverLines")!.value = "";
+    document.querySelector<HTMLInputElement>("#verified")!.checked = false;
     document.querySelector<HTMLElement>("#syncArea")!.hidden = true;
   } catch (error) {
     setStatus(error instanceof Error ? error.message : "همگام‌سازی ناموفق بود.", "error");
