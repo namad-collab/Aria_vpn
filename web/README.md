@@ -12,6 +12,16 @@ npm run dev
 
 Set `VITE_API_BASE_URL` to the HTTPS Cloudflare Worker URL when building/deploying. The portal requires a secure browser context (HTTPS; localhost is allowed for development).
 
+## Cloudflare Pages deployment
+
+Connect this public GitHub repository to Cloudflare Pages and use:
+- Root directory: `web`
+- Build command: `npm install && npm run build`
+- Build output directory: `dist`
+- Environment variable: `VITE_API_BASE_URL` = the deployed Worker base URL
+
+After Pages assigns the final HTTPS domain, set `PORTAL_ORIGIN` in the Worker to that exact origin and redeploy the Worker. The `public/_headers` file supplies the portal security headers. Do not use the placeholder origin in production.
+
 ## Security behavior
 
 - QR values are read from the URL fragment and removed from browser history immediately.
