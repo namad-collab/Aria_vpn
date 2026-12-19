@@ -2,6 +2,12 @@ name: Deploy Cloudflare
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "cloudflare/**"
+      - ".github/workflows/cloudflare-deploy.yml"
 
 permissions:
   contents: read
@@ -55,12 +61,37 @@ jobs:
             exit 1
           fi
 
-      - name: Apply remote D1 migrations
+      # The existing production D1 schema predates Wrangler's migration ledger
+      # (0002 already has some columns). Reconcile only the required columns and
+      # tables non-destructively; never reset or drop production data.
+      - name: Reconcile remote D1 pairing schema safely
         working-directory: cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@4 d1 migrations apply aria-vpn-sync-v2 --remote
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB="aria-vpn-sync-v2"
+          ensure_column() {
+            local column="$1"
+            local definition="$2"
+            local schema
+            schema="$(npx --yes wrangler@4 d1 execute "$DB" --remote --command "PRAGMA table_info(pairing_sessions)" --json)"
+            if ! printf '%s' "$schema" | grep -q "\\"name\\": \\"$column\\""; then
+              echo "Adding missing pairing_sessions.$column"
+              npx --yes wrangler@4 d1 execute "$DB" --remote --command "ALTER TABLE pairing_sessions ADD COLUMN $column $definition"
+            else
+              echo "pairing_sessions.$column already exists"
+            fi
+          }
+          ensure_column "tv_public_key" "TEXT"
+          ensure_column "mobile_public_key" "TEXT"
+          ensure_column "upload_token_hash" "TEXT"
+          ensure_column "upload_expires_at" "INTEGER"
+          npx --yes wrangler@4 d1 execute "$DB" --remote --command "CREATE INDEX IF NOT EXISTS idx_pairing_device_active ON pairing_sessions(device_id, expires_at, claimed_at)"
+          npx --yes wrangler@4 d1 execute "$DB" --remote --command "CREATE INDEX IF NOT EXISTS idx_pairing_upload_expiry ON pairing_sessions(upload_expires_at)"
+          npx --yes wrangler@4 d1 execute "$DB" --remote --command "CREATE TABLE IF NOT EXISTS pairing_claim_limits (ip_hash TEXT PRIMARY KEY, window_started_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0)"
 
       - name: Deploy Worker and web portal
         working-directory: cloudflare
