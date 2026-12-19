@@ -31,5 +31,6 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.tv.material)
+    implementation(libs.bouncy.castle)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
