@@ -42,7 +42,9 @@ object PairingCrypto {
         val publicKey = ByteArray(32)
         X25519.generatePrivateKey(random, privateKey)
         X25519.generatePublicKey(privateKey, 0, publicKey, 0)
-        return EphemeralKeyPair(privateKey, encode(publicKey))
+        val encodedPublicKey = encode(publicKey)
+        clearKey(publicKey)
+        return EphemeralKeyPair(privateKey, encodedPublicKey)
     }
 
     fun deriveAesKey(
@@ -56,12 +58,11 @@ object PairingCrypto {
         require(peerBytes.size == 32) { "Invalid peer public key" }
 
         val sharedSecret = ByteArray(32)
-        check(X25519.calculateAgreement(privateKey, 0, peerBytes, 0, sharedSecret, 0)) {
-            "Invalid X25519 peer key"
-        }
-
         val aesKey = ByteArray(32)
         try {
+            check(X25519.calculateAgreement(privateKey, 0, peerBytes, 0, sharedSecret, 0)) {
+                "Invalid X25519 peer key"
+            }
             val hkdf = HKDFBytesGenerator(SHA256Digest())
             hkdf.init(
                 HKDFParameters(
@@ -71,6 +72,9 @@ object PairingCrypto {
                 )
             )
             hkdf.generateBytes(aesKey, 0, aesKey.size)
+        } catch (error: Exception) {
+            clearKey(aesKey)
+            throw error
         } finally {
             clearKey(sharedSecret)
             clearKey(peerBytes)
