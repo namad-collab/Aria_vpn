@@ -3,6 +3,7 @@ package ir.aria.vpn.sync
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.charset.StandardCharsets
 
@@ -44,7 +45,7 @@ class PairingCryptoTest {
         val plain = ByteArray(12_000) { (it % 251).toByte() }
         try {
             val encrypted = PairingCrypto.encrypt(plain, senderKey, "large-payload")
-            assert( encrypted.ciphertext.length > 4096 )
+            assertTrue(encrypted.ciphertext.length > 4096)
             val decrypted = PairingCrypto.decrypt(encrypted, receiverKey, "large-payload")
             assertArrayEquals(plain, decrypted)
             PairingCrypto.clearKey(decrypted)
