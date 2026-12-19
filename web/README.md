@@ -1,8 +1,8 @@
 # Aria VPN pairing portal
 
-Responsive browser portal for the TV-to-mobile pairing flow. It supports both manual entry of the TV pairing ID + eight-digit code and QR links that prefill those same fields from the URL fragment.
+پنل وب واکنش‌گرا برای اتصال موبایل به تلویزیون. این پنل به‌صورت Static Assets همراه همان Cloudflare Worker منتشر می‌شود؛ بنابراین پنل و API یک Origin دارند و نیازی به تنظیم CORS برای دامنه جداگانه نیست.
 
-## Development
+## توسعه محلی
 
 ```sh
 cd web
@@ -10,27 +10,13 @@ npm install
 npm run dev
 ```
 
-Set `VITE_API_BASE_URL` to the HTTPS Cloudflare Worker URL when building/deploying. The portal requires a secure browser context (HTTPS; localhost is allowed for development).
+در اجرای محلی، برای تست API باید Worker محلی را جداگانه اجرا کنید و آدرس سرویس را مطابق تنظیمات محیط توسعه در کد وارد کنید. نسخه انتشار، API را از `window.location.origin` فراخوانی می‌کند.
 
-## Cloudflare Pages deployment
+## انتشار
 
-Connect this public GitHub repository to Cloudflare Pages and use:
-- Root directory: `web`
-- Build command: `npm install && npm run build`
-- Build output directory: `dist`
-- Environment variable: `VITE_API_BASE_URL` = the deployed Worker base URL
+انتشار یکپارچه از طریق GitHub Actions انجام می‌شود. خروجی Vite در `web/dist` ساخته شده و Wrangler همان فایل‌ها را در کنار Worker و D1 منتشر می‌کند. مراحل ساخت و انتشار در `.github/workflows/cloudflare-deploy.yml` قرار دارد.
 
-After Pages assigns the final HTTPS domain, set `PORTAL_ORIGIN` in the Worker to that exact origin and redeploy the Worker. The `public/_headers` file supplies the portal security headers. Do not use the placeholder origin in production.
-
-## Security behavior
-
-- QR values are read from the URL fragment and removed from browser history immediately.
-- The portal uses an ephemeral X25519 key, HKDF-SHA256, and AES-256-GCM.
-- The confirmation code must be compared with the code shown on the TV before the user enables upload.
-- The worker receives ciphertext only; connection strings are encrypted in the browser.
-- No server profiles are bundled. The user enters their own connection links.
-- Do not deploy until the Worker CORS origin is restricted to the exact portal origin.
-
-## Integration status
-
-This is the first browser UI implementation. The Worker claim response must include the TV public key for the client-side key agreement; the current API implementation needs that response field and the TV app still needs its pairing screen, QR generator, confirmation UI, and encrypted download/decryption integration. Treat end-to-end pairing as not yet complete.
+- دامنه پنل وب و Worker یکی است.
+- QR فقط شناسه نشست و کد کوتاه‌عمر را در URL fragment حمل می‌کند.
+- اطلاعات اتصال در مرورگر رمزنگاری می‌شود و فقط ciphertext به Worker می‌رسد.
+- هیچ سرور یا اشتراک پیش‌فرضی داخل برنامه وجود ندارد.
