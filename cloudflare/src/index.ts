@@ -193,15 +193,13 @@ export default {
         return json({ error: "invalid_request" }, 400);
       }
       const session = await env.DB.prepare(
-        "SELECT device_id FROM pairing_sessions WHERE id = ? AND upload_token_hash = ? AND upload_expires_at > ? AND claimed_at IS NOT NULL",
+        "UPDATE pairing_sessions SET upload_token_hash = NULL WHERE id = ? AND upload_token_hash = ? AND upload_expires_at > ? AND claimed_at IS NOT NULL RETURNING device_id",
       ).bind(body.pairing_id, await sha256(body.upload_token), now).first<{ device_id: string }>();
       if (!session) return json({ error: "upload_token_invalid_or_expired" }, 401);
       try {
         await env.DB.prepare(
           "INSERT INTO sync_payloads (device_id, ciphertext, nonce, schema_version, updated_at) VALUES (?, ?, ?, 1, ?) ON CONFLICT(device_id) DO UPDATE SET ciphertext = excluded.ciphertext, nonce = excluded.nonce, schema_version = 1, updated_at = excluded.updated_at",
         ).bind(session.device_id, body.ciphertext, body.nonce, now).run();
-        await env.DB.prepare("UPDATE pairing_sessions SET upload_token_hash = NULL WHERE id = ?")
-          .bind(body.pairing_id).run();
         return json({ ok: true, updated_at: now });
       } catch {
         return json({ error: "sync_write_failed" }, 503);
