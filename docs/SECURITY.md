@@ -35,3 +35,15 @@ Before pairing endpoints are enabled, implementation must include:
 - Automated tests for expiry, replay, brute-force throttling, and revoked devices.
 - Verify that database rows and logs contain no plaintext user configuration.
 - Review dependency licenses and Android permissions.
+
+
+## Implemented Worker API controls
+
+- Device tokens are generated with cryptographic randomness, returned only at registration, and stored as SHA-256 hashes.
+- Pairing codes expire after five minutes, are stored as hashes, and allow at most five failed attempts.
+- Pairing claims are one-time; the database update checks the unclaimed state to prevent concurrent reuse.
+- Upload credentials expire after ten minutes and are invalidated after a successful upload.
+- Sync payloads are size-limited and accepted only as opaque ciphertext plus nonce and schema version.
+- The Worker never parses, logs, or stores plaintext server configurations.
+
+The browser portal and Android client still need to implement the matching ephemeral key agreement and authenticated encryption/decryption. Do not enable production sync until both clients use the same reviewed protocol (for example X25519 + HKDF-SHA-256 + AES-256-GCM), verify peer keys, and pass replay/tamper tests. CORS is currently open to browser origins; bearer tokens and one-time codes remain mandatory for protected actions. Restrict the origin list when the production portal domain is finalized.
