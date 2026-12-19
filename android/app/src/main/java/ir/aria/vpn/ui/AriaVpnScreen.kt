@@ -143,7 +143,7 @@ fun AriaVpnScreen() {
 
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("لوکیشن‌های اشتراک من", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    Text("  ·  \${servers.size}", color = Color(0xFF8FA7C4), fontSize = 15.sp)
+                    Text("  ·  ${servers.size}", color = Color(0xFF8FA7C4), fontSize = 15.sp)
                 }
 
                 Card(
@@ -205,7 +205,7 @@ private fun ServerRow(server: ServerConfig, onDelete: () -> Unit) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(server.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text("\${server.protocol.name}  ·  \${server.host}:\${server.port}", color = Color(0xFF9FB1C8), fontSize = 12.sp, maxLines = 1)
+            Text("${server.protocol.name}  ·  ${server.host}:${server.port}", color = Color(0xFF9FB1C8), fontSize = 12.sp, maxLines = 1)
         }
         Button(onClick = onDelete, modifier = Modifier.height(36.dp)) { Text("حذف", fontSize = 12.sp) }
     }
