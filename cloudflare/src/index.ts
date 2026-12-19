@@ -82,10 +82,11 @@ export default {
     const url = new URL(request.url);
     const now = Math.floor(Date.now() / 1000);
     const origin = request.headers.get("Origin");
-    const respond = (data: unknown, status = 200) => json(data, status, origin, env.PORTAL_ORIGIN);
+    const allowedOrigin = env.PORTAL_ORIGIN || url.origin;
+    const respond = (data: unknown, status = 200) => json(data, status, origin, allowedOrigin);
 
     if (request.method === "OPTIONS") {
-      if (!origin || !env.PORTAL_ORIGIN || origin !== env.PORTAL_ORIGIN) {
+      if (!origin || origin !== allowedOrigin) {
         return new Response(null, { status: 403, headers: { "vary": "Origin" } });
       }
       return new Response(null, { status: 204, headers: {
@@ -198,14 +199,21 @@ export default {
           body.schema_version !== 1) {
         return respond({ error: "invalid_request" }, 400);
       }
-      const session = await env.DB.prepare(
-        "UPDATE pairing_sessions SET upload_token_hash = NULL WHERE id = ? AND upload_token_hash = ? AND upload_expires_at > ? AND claimed_at IS NOT NULL RETURNING device_id",
-      ).bind(body.pairing_id, await sha256(body.upload_token), now).first<{ device_id: string }>();
-      if (!session) return respond({ error: "upload_token_invalid_or_expired" }, 401);
       try {
-        await env.DB.prepare(
-          "INSERT INTO sync_payloads (device_id, ciphertext, nonce, schema_version, updated_at) VALUES (?, ?, ?, 1, ?) ON CONFLICT(device_id) DO UPDATE SET ciphertext = excluded.ciphertext, nonce = excluded.nonce, schema_version = 1, updated_at = excluded.updated_at",
-        ).bind(session.device_id, body.ciphertext, body.nonce, now).run();
+        const tokenHash = await sha256(body.upload_token);
+        // D1 batch is transactional: only persist a payload for a still-valid
+        // one-time token, then consume that token in the same transaction.
+        const results = await env.DB.batch([
+          env.DB.prepare(
+            "INSERT INTO sync_payloads (device_id, ciphertext, nonce, schema_version, updated_at) SELECT device_id, ?, ?, 1, ? FROM pairing_sessions WHERE id = ? AND upload_token_hash = ? AND upload_expires_at > ? AND claimed_at IS NOT NULL ON CONFLICT(device_id) DO UPDATE SET ciphertext = excluded.ciphertext, nonce = excluded.nonce, schema_version = 1, updated_at = excluded.updated_at",
+          ).bind(body.ciphertext, body.nonce, now, body.pairing_id, tokenHash, now),
+          env.DB.prepare(
+            "UPDATE pairing_sessions SET upload_token_hash = NULL WHERE id = ? AND upload_token_hash = ? AND upload_expires_at > ? AND claimed_at IS NOT NULL",
+          ).bind(body.pairing_id, tokenHash, now),
+        ]);
+        if (!results[0].meta.changes || !results[1].meta.changes) {
+          return respond({ error: "upload_token_invalid_or_expired" }, 401);
+        }
         return respond({ ok: true, updated_at: now });
       } catch {
         return respond({ error: "sync_write_failed" }, 503);
@@ -220,7 +228,7 @@ export default {
       ).bind(device.id).first<{
         ciphertext: string; nonce: string; schema_version: number; updated_at: number;
       }>();
-      return payload ? json(payload) : json({ error: "sync_empty" }, 404);
+      return payload ? respond(payload) : respond({ error: "sync_empty" }, 404);
     }
 
     return respond({ error: "not_found" }, 404);
