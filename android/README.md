@@ -25,7 +25,7 @@ The sync layer now includes Android-side cryptographic primitives for Sync Proto
 - An eight-digit confirmation code derived from the shared key.
 - JVM unit tests for peer key agreement, successful encryption/decryption, and pairing-context separation.
 
-These primitives are not yet wired to the Worker API or TV pairing UI. Do not use sync for real connection data until Android and browser implementations pass shared test vectors and confirmation checks.
+The TV pairing flow now has a browser-based mobile portal, numeric code + session ID entry, QR generation on the TV, device registration, Worker polling, X25519/HKDF key agreement, matching confirmation code, and encrypted payload download/decryption. Device bearer credentials are stored in an Android Keystore-backed encrypted file. The browser and Android clients are wired to the v1 API, but a live end-to-end test is still pending deployment of the Worker/D1 database and the final portal domain.
 
 The VPN service is registered in the manifest only. It deliberately does not establish a tunnel. The Connect action remains disabled until a supported VPN engine is integrated and tested.
 
