@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,10 +65,12 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
     var message by remember { mutableStateOf("نشانی Worker و پنل وب را وارد کنید؛ این مقادیر فقط روی همین تلویزیون ذخیره می‌شوند.") }
     var busy by remember { mutableStateOf(false) }
 
+    val latestAesKey by rememberUpdatedState(aesKey)
+    val latestSession by rememberUpdatedState(session)
     DisposableEffect(Unit) {
         onDispose {
-            aesKey?.let { PairingCrypto.clearKey(it) }
-            session?.keyPair?.destroy()
+            latestAesKey?.let { PairingCrypto.clearKey(it) }
+            latestSession?.keyPair?.destroy()
         }
     }
 
