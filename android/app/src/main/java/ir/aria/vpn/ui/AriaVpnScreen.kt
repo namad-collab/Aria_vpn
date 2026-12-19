@@ -37,11 +37,20 @@ fun AriaVpnScreen() {
     val scope = rememberCoroutineScope()
     var servers by remember { mutableStateOf<List<ServerConfig>>(emptyList()) }
     var subscriptionText by remember { mutableStateOf("") }
+    var addFocused by remember { mutableStateOf(false) }
+    var refreshFocused by remember { mutableStateOf(false) }
+    var mobileFocused by remember { mutableStateOf(false) }
+    var connectFocused by remember { mutableStateOf(false) }
+    var inputFocused by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("برای افزودن سرور، لینک یا آدرس اشتراک را وارد کنید.") }
     var isImporting by remember { mutableStateOf(false) }
     var showPairing by remember { mutableStateOf(false) }
 
-    LaunchedEffect(repository) { servers = withContext(Dispatchers.IO) { repository.getServers() } }
+    LaunchedEffect(repository) {
+        val initial = withContext(Dispatchers.IO) { repository.getServers() to repository.savedSubscriptionUrl() }
+        servers = initial.first
+        subscriptionText = initial.second
+    }
 
     fun importSubscription(refresh: Boolean) {
         val raw = subscriptionText.trim()
@@ -104,7 +113,7 @@ fun AriaVpnScreen() {
                         modifier = Modifier.weight(1f).height(52.dp),
                         colors = ButtonDefaults.buttonColors(disabledContainerColor = Color(0xFF29415B))
                     ) { Text("اتصال", fontSize = 17.sp) }
-                    Button(onClick = { showPairing = true }, modifier = Modifier.weight(1f).height(52.dp)) {
+                    Button(onClick = { showPairing = true }, modifier = Modifier.weight(1f).height(52.dp).onFocusChanged { mobileFocused = it.isFocused }, colors = ButtonDefaults.buttonColors(containerColor = if (mobileFocused) Color(0xFF1CA8C0) else MaterialTheme.colorScheme.primary)) {
                         Text("اتصال با موبایل / همگام‌سازی", fontSize = 16.sp)
                     }
                 }
@@ -167,7 +176,7 @@ fun AriaVpnScreen() {
                         }
                     }
                 }
-                Text(message, color = Color(0xFF9FB1C8), fontSize = 12.sp, maxLines = 1)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {\n                    Text("دانلود: --", color = Color(0xFF8FC7D8), fontSize = 12.sp, fontWeight = FontWeight.Bold)\n                    Text("آپلود: --", color = Color(0xFF8FC7D8), fontSize = 12.sp, fontWeight = FontWeight.Bold)\n                    Text("پس از راه‌اندازی موتور VPN", color = Color(0xFF7188A5), fontSize = 10.sp)\n                }\n                Text(message, color = Color(0xFF9FB1C8), fontSize = 12.sp, maxLines = 2)
             }
         }
     }
