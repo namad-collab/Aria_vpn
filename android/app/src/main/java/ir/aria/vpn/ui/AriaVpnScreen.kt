@@ -176,7 +176,12 @@ fun AriaVpnScreen() {
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {\n                    Text("دانلود: --", color = Color(0xFF8FC7D8), fontSize = 12.sp, fontWeight = FontWeight.Bold)\n                    Text("آپلود: --", color = Color(0xFF8FC7D8), fontSize = 12.sp, fontWeight = FontWeight.Bold)\n                    Text("پس از راه‌اندازی موتور VPN", color = Color(0xFF7188A5), fontSize = 10.sp)\n                }\n                Text(message, color = Color(0xFF9FB1C8), fontSize = 12.sp, maxLines = 2)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("دانلود: --", color = Color(0xFF8FC7D8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("آپلود: --", color = Color(0xFF8FC7D8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("پس از راه‌اندازی موتور VPN", color = Color(0xFF7188A5), fontSize = 10.sp)
+                }
+                Text(message, color = Color(0xFF9FB1C8), fontSize = 12.sp, maxLines = 2)
             }
         }
     }
