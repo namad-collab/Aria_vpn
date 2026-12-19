@@ -154,15 +154,17 @@ async function connect() {
 async function upload() {
   if (!pairing) return;
   const base = pairing.workerUrl;
-  const lines = document.querySelector<HTMLTextAreaElement>("#serverLines")!.value
-    .split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  if (!lines.length) { setStatus("برای همگام‌سازی، دست‌کم یک لینک وارد کن.", "error"); return; }
-  if (lines.length > 200) { setStatus("حداکثر ۲۰۰ ورودی قابل انتقال است.", "error"); return; }
+  const rawInput = document.querySelector<HTMLTextAreaElement>("#serverLines")!.value.trim();
+  const lines = rawInput.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (!rawInput) { setStatus("برای همگام‌سازی، دست‌کم یک لینک یا متن اشتراک وارد کن.", "error"); return; }
+  const individualLinks = lines.every((line) => /^(ssh|vmess|vless|trojan|ss):\/\//i.test(line));
+  const entries = individualLinks ? lines : [rawInput];
+  if (entries.length > 200) { setStatus("حداکثر ۲۰۰ لینک قابل انتقال است.", "error"); return; }
   const button = document.querySelector<HTMLButtonElement>("#upload")!;
   button.disabled = true;
   setStatus("در حال رمزنگاری و ارسال...");
   try {
-    const servers = lines.map((share_uri, index) => ({
+    const servers = entries.map((share_uri, index) => ({
       id: crypto.randomUUID(),
       name: `سرور ${index + 1}`,
       share_uri
