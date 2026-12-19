@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -64,6 +65,10 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
     var confirmationCode by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf("نشانی HTTPS سرویس Aria VPN را وارد کنید؛ همین نشانی پنل وب موبایل را هم میزبانی می‌کند.") }
     var busy by remember { mutableStateOf(false) }
+    var startFocused by remember { mutableStateOf(false) }
+    var receiveFocused by remember { mutableStateOf(false) }
+    var newSessionFocused by remember { mutableStateOf(false) }
+    var workerUrlFocused by remember { mutableStateOf(false) }
 
     val latestAesKey by rememberUpdatedState(aesKey)
     val latestSession by rememberUpdatedState(session)
@@ -199,15 +204,16 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
                     Text("کد و QR به یک نشست مشترک متصل می‌شوند؛ ورود دستی کد هم امکان‌پذیر است.")
                     OutlinedTextField(
                         value = workerUrl, onValueChange = { workerUrl = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("نشانی سرویس و پنل وب Aria VPN") },
+                        modifier = Modifier.fillMaxWidth().onFocusChanged { workerUrlFocused = it.isFocused }, singleLine = true,
+                        label = { Text("نشانی سرویس و پنل وب Aria VPN", fontWeight = if (workerUrlFocused) FontWeight.Bold else FontWeight.Normal) },
                         placeholder = { Text("https://aria-vpn-sync.your-subdomain.workers.dev") }
                     )
                     Button(
                         onClick = ::startPairing,
                         enabled = !busy && workerUrl.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (busy) "در حال آماده‌سازی..." else "ساخت کد و QR") }
+                        modifier = Modifier.fillMaxWidth().onFocusChanged { startFocused = it.isFocused },
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = if (startFocused) Color(0xFF159CB7) else MaterialTheme.colorScheme.primary)
+                    ) { Text(if (busy) "در حال آماده‌سازی..." else "ساخت کد و QR", fontWeight = if (startFocused) FontWeight.Black else FontWeight.SemiBold) }
                 } else {
                     Text("در صفحه وب موبایل فقط همین کد ۸ رقمی را وارد کنید؛ نیازی به شناسه نشست نیست.")
                     Text("کد اتصال", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -236,12 +242,12 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
                             fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = 6.sp
                         )
                         Text("فقط در صورت یکسان بودن کد با موبایل، دریافت اطلاعات را تأیید کنید.")
-                        Button(onClick = ::receiveSync, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (busy) "در حال دریافت..." else "کد یکسان است؛ دریافت اطلاعات")
+                        Button(onClick = ::receiveSync, enabled = !busy, modifier = Modifier.fillMaxWidth().onFocusChanged { receiveFocused = it.isFocused }, colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = if (receiveFocused) Color(0xFF159CB7) else MaterialTheme.colorScheme.primary)) {
+                            Text(if (busy) "در حال دریافت..." else "دریافت دستی اطلاعات", fontWeight = if (receiveFocused) FontWeight.Black else FontWeight.SemiBold)
                         }
                     }
-                    Button(onClick = ::startPairing, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                        Text("ساخت نشست جدید")
+                    Button(onClick = ::startPairing, enabled = !busy, modifier = Modifier.fillMaxWidth().onFocusChanged { newSessionFocused = it.isFocused }, colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = if (newSessionFocused) Color(0xFF159CB7) else MaterialTheme.colorScheme.primary)) {
+                        Text("ساخت نشست جدید", fontWeight = if (newSessionFocused) FontWeight.Black else FontWeight.SemiBold)
                     }
                 }
                 Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
