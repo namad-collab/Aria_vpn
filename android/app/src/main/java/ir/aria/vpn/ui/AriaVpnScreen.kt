@@ -86,14 +86,14 @@ fun AriaVpnScreen() {
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF142B49))
                 ) {
                     Row(
-                        Modifier.fillMaxWidth().height(104.dp).padding(horizontal = 22.dp, vertical = 10.dp),
+                        Modifier.fillMaxWidth().height(124.dp).padding(horizontal = 22.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(18.dp)
                     ) {
                         Image(
                             painter = painterResource(R.drawable.ic_aria_logo),
                             contentDescription = "لوگوی Aria VPN",
-                            modifier = Modifier.height(76.dp),
+                            modifier = Modifier.height(86.dp),
                             contentScale = ContentScale.Fit
                         )
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
