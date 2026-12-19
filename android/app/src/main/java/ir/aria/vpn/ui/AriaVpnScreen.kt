@@ -55,8 +55,11 @@ fun AriaVpnScreen() {
     }
 
     fun importSubscription(refresh: Boolean) {
-        val raw = subscriptionText.trim()
-        if (raw.isBlank() || isImporting) return
+        val raw = subscriptionText.trim().ifBlank { if (refresh) repository.savedSubscriptionUrl() else "" }
+        if (raw.isBlank() || isImporting) {
+            message = if (refresh) "ابتدا یک آدرس HTTPS اشتراک اضافه کنید." else "لینک یا آدرس اشتراک را وارد کنید."
+            return
+        }
         isImporting = true
         scope.launch {
             try {
@@ -66,8 +69,8 @@ fun AriaVpnScreen() {
                     else repository.importSubscription(raw)
                 }
                 servers = updated
-                if (!refresh) subscriptionText = ""
-                message = if (refresh) "اشتراک با موفقیت دریافت و جایگزین شد." else "اشتراک و لینک‌ها اضافه شدند."
+                if (raw.startsWith("https://", ignoreCase = true)) { subscriptionText = raw; hasSavedSubscription = true } else if (!refresh) subscriptionText = ""
+                message = if (refresh) "اشتراک بروزرسانی شد؛ ${"${"}updated.size} سرور در فهرست است." else "ورودی با موفقیت اضافه شد؛ ${"${"}updated.size} سرور در فهرست است."
             } catch (error: Exception) {
                 message = error.message?.take(140) ?: "عملیات ناموفق بود؛ لینک را بررسی کنید."
             } finally { isImporting = false }
@@ -127,8 +130,9 @@ fun AriaVpnScreen() {
                 OutlinedTextField(
                     value = subscriptionText,
                     onValueChange = { subscriptionText = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { inputFocused = it.isFocused },
                     minLines = 1, maxLines = 2,
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF42DCEB), unfocusedBorderColor = Color(0xFF425875), focusedLabelColor = Color(0xFF42DCEB), cursorColor = Color(0xFF42DCEB)),
                     label = { Text("آدرس اشتراک یا لینک سرور", fontWeight = if (inputFocused) FontWeight.Bold else FontWeight.Normal) },
                     placeholder = { Text("https://… یا vmess:// ، vless:// ، trojan:// ، ss:// ، ssh://") }
                 )
@@ -137,14 +141,15 @@ fun AriaVpnScreen() {
                     Button(
                         onClick = { importSubscription(false) },
                         enabled = subscriptionText.isNotBlank() && !isImporting,
-                        modifier = Modifier.weight(1f).height(46.dp)
-                    ) { Text(if (isImporting) "در حال پردازش..." else "افزودن اشتراک") }
+                        modifier = Modifier.weight(1f).height(46.dp).onFocusChanged { addFocused = it.isFocused },
+                        colors = ButtonDefaults.buttonColors(containerColor = if (addFocused) Color(0xFF38A6C8) else MaterialTheme.colorScheme.primary)
+                    ) { Text(if (isImporting) "در حال پردازش..." else "افزودن اشتراک", fontWeight = if (addFocused) FontWeight.Black else FontWeight.SemiBold) }
                     Button(
                         onClick = { importSubscription(true) },
-                        enabled = subscriptionText.trim().startsWith("https://", ignoreCase = true) && !isImporting,
-                        modifier = Modifier.weight(1f).height(46.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF176B78))
-                    ) { Text("بروزرسانی لینک اشتراک") }
+                        enabled = (subscriptionText.trim().startsWith("https://", ignoreCase = true) || hasSavedSubscription) && !isImporting,
+                        modifier = Modifier.weight(1f).height(46.dp).onFocusChanged { refreshFocused = it.isFocused },
+                        colors = ButtonDefaults.buttonColors(containerColor = if (refreshFocused) Color(0xFF25A9B5) else Color(0xFF176B78))
+                    ) { Text("بروزرسانی لینک اشتراک", fontWeight = if (refreshFocused) FontWeight.Black else FontWeight.SemiBold) }
                 }
 
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -199,6 +204,7 @@ fun AriaVpnScreen() {
 @Composable
 private fun ServerRow(server: ServerConfig, onDelete: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
+    var deleteFocused by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
