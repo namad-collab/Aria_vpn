@@ -43,12 +43,15 @@ class PairingCryptoTest {
         val receiverKey = PairingCrypto.deriveAesKey(receiver.privateKey, sender.publicKey, "pairing-a")
         try {
             val encrypted = PairingCrypto.encrypt(byteArrayOf(1, 2, 3), senderKey, "pairing-a")
-            assertNotEquals(
-                PairingCrypto.confirmationCode(senderKey),
-                PairingCrypto.confirmationCode(
-                    PairingCrypto.deriveAesKey(receiver.privateKey, sender.publicKey, "pairing-b")
+            val wrongKey = PairingCrypto.deriveAesKey(receiver.privateKey, sender.publicKey, "pairing-b")
+            try {
+                assertNotEquals(
+                    PairingCrypto.confirmationCode(senderKey),
+                    PairingCrypto.confirmationCode(wrongKey)
                 )
-            )
+            } finally {
+                PairingCrypto.clearKey(wrongKey)
+            }
             try {
                 PairingCrypto.decrypt(encrypted, receiverKey, "pairing-b")
                 throw AssertionError("Decryption should fail when the pairing id differs")
