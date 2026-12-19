@@ -115,8 +115,8 @@ object PairingCrypto {
         pairingId: String
     ): ByteArray {
         require(aesKey.size == 32) { "Invalid AES key" }
-        val nonce = decode(payload.nonce)
-        val ciphertext = decode(payload.ciphertext)
+        val nonce = decode(payload.nonce, 64)
+        val ciphertext = decode(payload.ciphertext, 1_000_000)
         require(nonce.size == 12) { "Invalid GCM nonce" }
         require(ciphertext.size >= 16) { "Invalid GCM ciphertext" }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -142,8 +142,8 @@ object PairingCrypto {
     private fun encode(value: ByteArray): String =
         Base64.getUrlEncoder().withoutPadding().encodeToString(value)
 
-    private fun decode(value: String): ByteArray {
-        require(value.length <= 4096 && value.matches(Regex("[A-Za-z0-9_-]+"))) {
+    private fun decode(value: String, maxLength: Int = 4096): ByteArray {
+        require(value.length <= maxLength && value.matches(Regex("[A-Za-z0-9_-]+"))) {
             "Invalid Base64URL value"
         }
         return Base64.getUrlDecoder().decode(value)
