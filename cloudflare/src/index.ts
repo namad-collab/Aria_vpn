@@ -16,6 +16,9 @@ const json = (data: unknown, status = 200): Response =>
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
+      "access-control-allow-origin": "*",
+      "access-control-allow-headers": "authorization, content-type",
+      "access-control-allow-methods": "GET, POST, PUT, OPTIONS",
     },
   });
 
@@ -77,6 +80,16 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const now = Math.floor(Date.now() / 1000);
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: {
+        "access-control-allow-origin": "*",
+        "access-control-allow-headers": "authorization, content-type",
+        "access-control-allow-methods": "GET, POST, PUT, OPTIONS",
+        "access-control-max-age": "600",
+        "vary": "origin",
+      }});
+    }
 
     if (request.method === "GET" && url.pathname === "/health") {
       try {
