@@ -178,10 +178,9 @@ export default {
           "SELECT id, code_hash, tv_public_key, expires_at, attempts, claimed_at FROM pairing_sessions WHERE id = ?",
         ).bind(body.pairing_id).first<typeof session>();
       } else {
-        const matches = await env.DB.prepare(
-          "SELECT id, code_hash, tv_public_key, expires_at, attempts, claimed_at FROM pairing_sessions WHERE code_hash = ? AND expires_at > ? AND claimed_at IS NULL AND attempts < ? LIMIT 2",
-        ).bind(codeHash, now, MAX_ATTEMPTS).all<NonNullable<typeof session>>();
-        if (matches.results.length === 1) session = matches.results[0];
+        session = await env.DB.prepare(
+          "SELECT id, code_hash, tv_public_key, expires_at, attempts, claimed_at FROM pairing_sessions WHERE code_hash = ? AND expires_at > ? AND claimed_at IS NULL AND attempts < ? LIMIT 1",
+        ).bind(codeHash, now, MAX_ATTEMPTS).first<NonNullable<typeof session>>();
       }
 
       if (!session || session.expires_at <= now || session.claimed_at !== null ||
