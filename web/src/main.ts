@@ -125,13 +125,12 @@ async function connect() {
   try {
     const privateKey = crypto.getRandomValues(new Uint8Array(32));
     const publicKey = x25519.getPublicKey(privateKey);
-    const claim = await api<{ pairing_id: string; upload_token: string }>(base, "/v1/pairing/claim", {
+    const claim = await api<{ pairing_id: string; upload_token: string; tv_public_key: string }>(base, "/v1/pairing/claim", {
       method: "POST",
       body: JSON.stringify({ pairing_id: pairingId, code, mobile_public_key: base64url(publicKey) })
     });
-    const claimWithKey = claim as typeof claim & { tv_public_key?: string };
-    if (!claimWithKey.tv_public_key) throw new Error("کلید عمومی تلویزیون از سرویس دریافت نشد.");
-    const shared = x25519.getSharedSecret(privateKey, fromBase64url(claimWithKey.tv_public_key));
+    if (!claim.tv_public_key) throw new Error("کلید عمومی تلویزیون از سرویس دریافت نشد.");
+    const shared = x25519.getSharedSecret(privateKey, fromBase64url(claim.tv_public_key));
     const aesKey = hkdf(sha256, shared, enc.encode(pairingId), enc.encode("aria-vpn-sync-v1"), 32);
     const fingerprint = sha256(new Uint8Array([...aesKey, ...enc.encode("aria-vpn-confirm-v1")]));
     const number = (((fingerprint[0] * 0x1000000) + (fingerprint[1] << 16) + (fingerprint[2] << 8) + fingerprint[3]) >>> 0) % 100000000;
