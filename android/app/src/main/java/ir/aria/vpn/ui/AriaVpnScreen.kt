@@ -42,6 +42,7 @@ fun AriaVpnScreen() {
     var mobileFocused by remember { mutableStateOf(false) }
     var connectFocused by remember { mutableStateOf(false) }
     var inputFocused by remember { mutableStateOf(false) }
+    var hasSavedSubscription by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("برای افزودن سرور، لینک یا آدرس اشتراک را وارد کنید.") }
     var isImporting by remember { mutableStateOf(false) }
     var showPairing by remember { mutableStateOf(false) }
@@ -50,6 +51,7 @@ fun AriaVpnScreen() {
         val initial = withContext(Dispatchers.IO) { repository.getServers() to repository.savedSubscriptionUrl() }
         servers = initial.first
         subscriptionText = initial.second
+        hasSavedSubscription = initial.second.isNotBlank()
     }
 
     fun importSubscription(refresh: Boolean) {
@@ -98,6 +100,10 @@ fun AriaVpnScreen() {
                             Text("ARIA VPN", color = Color(0xFF42DCEB), fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                             Text("وضعیت اتصال", color = Color(0xFFB7C8DE), fontSize = 14.sp)
                             Text("هنوز متصل نشده‌اید", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                                Text("دانلود: --", color = Color(0xFF8FC7D8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("آپلود: --", color = Color(0xFF8FC7D8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                         Text(
                             "● آفلاین",
@@ -175,11 +181,6 @@ fun AriaVpnScreen() {
                             }
                         }
                     }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("دانلود: --", color = Color(0xFF8FC7D8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text("آپلود: --", color = Color(0xFF8FC7D8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text("پس از راه‌اندازی موتور VPN", color = Color(0xFF7188A5), fontSize = 10.sp)
                 }
                 Text(message, color = Color(0xFF9FB1C8), fontSize = 12.sp, maxLines = 2)
             }
