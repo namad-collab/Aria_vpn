@@ -58,7 +58,7 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
     val saved = remember { api.savedSettings() }
     val scope = rememberCoroutineScope()
 
-    var workerUrl by remember { mutableStateOf(saved.workerUrl) }
+    var workerUrl by remember { mutableStateOf(saved.workerUrl.ifBlank { DEFAULT_WORKER_URL }) }
     var session by remember { mutableStateOf<TvPairingSession?>(null) }
     var aesKey by remember { mutableStateOf<ByteArray?>(null) }
     var confirmationCode by remember { mutableStateOf<String?>(null) }
@@ -175,7 +175,8 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (activeSession == null) {
-                    Text("پنل وب و سرویس همگام‌سازی روی همین نشانی اجرا می‌شوند. کد و QR به یک نشست مشترک متصل خواهند شد.")
+                    Text("پنل موبایل و سرویس همگام‌سازی Aria VPN:\n$DEFAULT_WORKER_URL")
+                    Text("کد و QR به یک نشست مشترک متصل می‌شوند؛ ورود دستی کد هم امکان‌پذیر است.")
                     OutlinedTextField(
                         value = workerUrl, onValueChange = { workerUrl = it },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -243,3 +244,5 @@ private fun createQrBitmap(value: String): Bitmap {
         setPixels(pixels, 0, size, 0, 0, size, size)
     }
 }
+
+private const val DEFAULT_WORKER_URL = "https://aria-vpn-sync.hpksoftware.workers.dev"
