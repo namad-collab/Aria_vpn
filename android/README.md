@@ -11,14 +11,21 @@
 Open the `android/` directory as a project. Install Android SDK Platform 36 and a Java 17 JDK when prompted.
 
 ## Current implementation
-The first screen is a UI scaffold with sample server rows, search, pagination, visible focus styling, and connection-state placeholders.
+The TV dashboard starts with an empty server list. Users add their own share links or HTTPS subscription URL; no provider, server, subscription, or usable sample profile is bundled.
 
-The data layer now includes:
+The data layer includes:
 - A common server profile model for SSH, VMess, VLESS, Trojan, and Shadowsocks share links.
 - Subscription text parsing, including base64-wrapped link lists and VMess JSON links.
+- HTTPS subscription fetching with response-size, redirect, and timeout limits.
 - An app-private AES-256-GCM encrypted file store backed by Android Keystore. Connection URIs can contain credentials and must never be logged or sent to analytics.
 
-Parser support is intentionally limited to share-link formats. It does not yet parse provider-specific YAML/JSON subscription formats, fetch remote subscription URLs, or establish connections. Unsupported or malformed links are skipped.
+The sync layer now includes Android-side cryptographic primitives for Sync Protocol v1:
+- Ephemeral X25519 key pairs using Bouncy Castle, compatible with the Android 10 baseline.
+- HKDF-SHA-256 key derivation and AES-256-GCM authenticated encryption.
+- An eight-digit confirmation code derived from the shared key.
+- JVM unit tests for peer key agreement, successful encryption/decryption, and pairing-context separation.
+
+These primitives are not yet wired to the Worker API or TV pairing UI. Do not use sync for real connection data until Android and browser implementations pass shared test vectors and confirmation checks.
 
 The VPN service is registered in the manifest only. It deliberately does not establish a tunnel. The Connect action remains disabled until a supported VPN engine is integrated and tested.
 
