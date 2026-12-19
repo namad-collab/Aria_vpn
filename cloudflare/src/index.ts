@@ -90,7 +90,7 @@ export default {
         return new Response(null, { status: 403, headers: { "vary": "Origin" } });
       }
       return new Response(null, { status: 204, headers: {
-        "access-control-allow-origin": env.PORTAL_ORIGIN,
+        "access-control-allow-origin": allowedOrigin,
         "access-control-allow-headers": "authorization, content-type",
         "access-control-allow-methods": "GET, POST, PUT, OPTIONS",
         "access-control-max-age": "600",
