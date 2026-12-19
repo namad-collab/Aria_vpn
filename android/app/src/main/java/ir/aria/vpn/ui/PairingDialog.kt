@@ -62,7 +62,7 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
     var session by remember { mutableStateOf<TvPairingSession?>(null) }
     var aesKey by remember { mutableStateOf<ByteArray?>(null) }
     var confirmationCode by remember { mutableStateOf<String?>(null) }
-    var message by remember { mutableStateOf("نشانی Worker و پنل وب را وارد کنید؛ این مقادیر فقط روی همین تلویزیون ذخیره می‌شوند.") }
+    var message by remember { mutableStateOf("نشانی HTTPS سرویس Aria VPN را وارد کنید؛ همین نشانی پنل وب موبایل را هم میزبانی می‌کند.") }
     var busy by remember { mutableStateOf(false) }
 
     val latestAesKey by rememberUpdatedState(aesKey)
