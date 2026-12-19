@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.aria.vpn.R
+import ir.aria.vpn.data.ConnectionHistoryEntry
 import ir.aria.vpn.data.ServerConfig
 import ir.aria.vpn.data.ServerRepository
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +40,7 @@ fun AriaVpnScreen() {
     val repository = remember { ServerRepository(context) }
     val scope = rememberCoroutineScope()
     var servers by remember { mutableStateOf<List<ServerConfig>>(emptyList()) }
+    var history by remember { mutableStateOf<List<ConnectionHistoryEntry>>(emptyList()) }
     val sampleSubscriptionUrl = "https://musicfarsifull.com/sub/aHBrXzk4ODEsMTc5NjY0MTE4OQzzmNM8Yilg"
     var subscriptionText by remember { mutableStateOf(sampleSubscriptionUrl) }
     var addFocused by remember { mutableStateOf(false) }
@@ -50,10 +54,11 @@ fun AriaVpnScreen() {
     var selectedServerId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(repository) {
-        val initial = withContext(Dispatchers.IO) { repository.getServers() to repository.savedSubscriptionUrl() }
+        val initial = withContext(Dispatchers.IO) { Triple(repository.getServers(), repository.savedSubscriptionUrl(), repository.getConnectionHistory()) }
         servers = initial.first
         subscriptionText = sampleSubscriptionUrl
         hasSavedSubscription = initial.second.isNotBlank()
+        history = initial.third
     }
 
     fun importSubscription(refresh: Boolean) {
@@ -71,6 +76,7 @@ fun AriaVpnScreen() {
                     else repository.importSubscription(raw)
                 }
                 servers = updated
+                history = withContext(Dispatchers.IO) { repository.rememberConnectionInput(raw) }
                 if (raw.startsWith("https://", ignoreCase = true)) { subscriptionText = raw; hasSavedSubscription = true } else if (!refresh) subscriptionText = ""
                 message = if (refresh) "اشتراک بروزرسانی شد؛ " + updated.size + " سرور در فهرست است." else "ورودی با موفقیت اضافه شد؛ " + updated.size + " سرور در فهرست است."
             } catch (error: Exception) {
@@ -151,6 +157,44 @@ fun AriaVpnScreen() {
                 }
 
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("تاریخچه لینک‌ها و کدها", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("  ·  " + history.size, color = Color(0xFF8FA7C4), fontSize = 13.sp)
+                }
+                Card(
+                    Modifier.fillMaxWidth().height(76.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101F35))
+                ) {
+                    if (history.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("تاریخچه مستقل از اشتراک من؛ لینک‌ها و کدهای استفاده‌شده اینجا می‌مانند.", color = Color(0xFF9FB1C8), fontSize = 12.sp)
+                        }
+                    } else {
+                        LazyRow(
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            rowItems(history, key = { it.id }) { entry ->
+                                HistoryTile(
+                                    entry = entry,
+                                    onSelect = {
+                                        subscriptionText = entry.input
+                                        message = "ورودی از تاریخچه انتخاب شد؛ برای بارگذاری از دکمه افزودن استفاده کنید."
+                                    },
+                                    onDelete = {
+                                        scope.launch {
+                                            history = withContext(Dispatchers.IO) { repository.removeConnectionHistory(entry.id) }
+                                            message = "مورد از تاریخچه حذف شد؛ فهرست اشتراک‌ها تغییری نکرد."
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("لوکیشن‌های اشتراک من", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     Text("  ·  ${servers.size}", color = Color(0xFF8FA7C4), fontSize = 15.sp)
                 }
@@ -194,6 +238,30 @@ fun AriaVpnScreen() {
         }
     }
 
+}
+
+@Composable
+private fun HistoryTile(entry: ConnectionHistoryEntry, onSelect: () -> Unit, onDelete: () -> Unit) {
+    Card(
+        onClick = onSelect,
+        modifier = Modifier.width(230.dp).height(58.dp),
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1A304C))
+    ) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                Text(entry.label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(if (entry.kind == "subscription") "لینک اشتراک" else "کانفیگ مستقل", color = Color(0xFF9FB1C8), fontSize = 9.sp)
+            }
+            TextButton(onClick = onDelete, contentPadding = PaddingValues(2.dp)) {
+                Text("حذف", color = Color(0xFFFF8A8A), fontSize = 10.sp)
+            }
+        }
+    }
 }
 
 @Composable

@@ -21,6 +21,8 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
+    // sing-box native engine (libbox); GPL-3.0-or-later.
+    implementation("com.github.singbox-android:libbox:1.14.10")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
