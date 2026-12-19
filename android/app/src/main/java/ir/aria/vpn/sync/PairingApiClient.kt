@@ -153,6 +153,7 @@ class PairingApiClient(context: Context) {
                         "pairing_invalid_or_expired" -> "کد جفت‌سازی اشتباه است یا اعتبار آن تمام شده."
                         "unauthorized" -> "اعتبار دستگاه رد شد؛ تنظیمات را دوباره بررسی کنید."
                         "pairing_not_found" -> "نشست جفت‌سازی منقضی شده است."
+                        "sync_empty" -> "sync_empty"
                         else -> "ارتباط با سرویس ناموفق بود (HTTP $status)."
                     }
                 )
