@@ -70,7 +70,7 @@ fun AriaVpnScreen() {
                 }
                 servers = updated
                 if (raw.startsWith("https://", ignoreCase = true)) { subscriptionText = raw; hasSavedSubscription = true } else if (!refresh) subscriptionText = ""
-                message = if (refresh) "اشتراک بروزرسانی شد؛ ${"${"}updated.size} سرور در فهرست است." else "ورودی با موفقیت اضافه شد؛ ${"${"}updated.size} سرور در فهرست است."
+                message = if (refresh) "اشتراک بروزرسانی شد؛ " + updated.size + " سرور در فهرست است." else "ورودی با موفقیت اضافه شد؛ " + updated.size + " سرور در فهرست است."
             } catch (error: Exception) {
                 message = error.message?.take(140) ?: "عملیات ناموفق بود؛ لینک را بررسی کنید."
             } finally { isImporting = false }
