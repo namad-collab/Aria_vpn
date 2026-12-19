@@ -1,0 +1,28 @@
+# Architecture
+
+## Components
+
+1. Android TV app: Kotlin, Compose for TV, local encrypted storage, subscription parsing, and VPN lifecycle.
+2. Android VPN service: a dedicated VpnService implementation, separate from Activity/UI lifecycle.
+3. Cloudflare Worker: pairing and sync API only; it should treat synced configuration as opaque ciphertext.
+4. Cloudflare D1: pairing metadata, device token hashes, and encrypted sync blobs.
+5. Mobile web portal: responsive interface for editing configurations and initiating sync.
+
+## Pairing flow
+
+1. TV creates a pairing session and displays a device identifier plus a short-lived code.
+2. User opens the mobile portal and enters the device identifier and code.
+3. The phone and TV establish a shared encryption context through an authenticated pairing handshake.
+4. The phone uploads only client-encrypted configuration data.
+5. The TV retrieves and decrypts the payload locally.
+6. Pairing credentials expire and cannot be reused; users can revoke a paired device.
+
+The handshake protocol must be specified and reviewed before enabling the pairing API. Do not treat a short numeric code alone as an encryption key.
+
+## Android lifecycle
+
+The VPN connection is owned by a service, not by the main screen. The app UI observes service state. The service must follow Android foreground-service and VpnService requirements, handle revocation, and recover safely after process or network changes.
+
+## Large subscriptions
+
+Parse subscriptions off the UI thread. Store normalized entries locally, then apply pagination and search in the TV interface. Never render hundreds of rows at once.
