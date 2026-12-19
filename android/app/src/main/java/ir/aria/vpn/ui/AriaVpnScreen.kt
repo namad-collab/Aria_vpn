@@ -36,7 +36,8 @@ fun AriaVpnScreen() {
     val repository = remember { ServerRepository(context) }
     val scope = rememberCoroutineScope()
     var servers by remember { mutableStateOf<List<ServerConfig>>(emptyList()) }
-    var subscriptionText by remember { mutableStateOf("") }
+    val sampleSubscriptionUrl = "https://musicfarsifull.com/sub/aHBrXzk4ODEsMTc5NjY0MTE4OQzzmNM8Yilg"
+    var subscriptionText by remember { mutableStateOf(sampleSubscriptionUrl) }
     var addFocused by remember { mutableStateOf(false) }
     var refreshFocused by remember { mutableStateOf(false) }
     var mobileFocused by remember { mutableStateOf(false) }
@@ -50,7 +51,7 @@ fun AriaVpnScreen() {
     LaunchedEffect(repository) {
         val initial = withContext(Dispatchers.IO) { repository.getServers() to repository.savedSubscriptionUrl() }
         servers = initial.first
-        subscriptionText = initial.second
+        subscriptionText = initial.second.ifBlank { sampleSubscriptionUrl }
         hasSavedSubscription = initial.second.isNotBlank()
     }
 
