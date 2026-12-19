@@ -36,3 +36,12 @@ Parse subscriptions off the UI thread. Store normalized entries locally, then ap
 - A future web portal must follow the same rule: it starts empty and only edits data explicitly supplied by the user.
 - Demo fixtures, if ever used in automated tests, must be synthetic test data and must never be included in release builds or production sync payloads.
 - The Worker and D1 database must never receive plaintext server credentials; only client-encrypted sync payloads may be stored.
+
+
+## Pairing API milestone
+
+The Worker now exposes device registration, short-lived pairing creation, one-time mobile claim, TV claim-status polling, and encrypted-payload upload/download routes under `/v1`.
+
+The TV supplies an ephemeral public key when creating a pairing session. The mobile portal supplies its own ephemeral public key when claiming the session. The Worker relays public keys and stores only a client-encrypted sync payload; it does not derive or hold the shared encryption key.
+
+The mobile upload credential is short-lived and consumed after one successful upload. Pairing codes expire after five minutes and are limited to five failed attempts. Device bearer tokens are returned once at registration; only their SHA-256 hashes are stored.
