@@ -76,6 +76,26 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
 
     LaunchedEffect(session?.pairingId, aesKey) {
         val active = session ?: return@LaunchedEffect
+        if (aesKey == null) return@LaunchedEffect
+        message = "کد تأیید آماده است؛ منتظر ارسال اطلاعات از موبایل..."
+        while (session?.pairingId == active.pairingId && aesKey != null) {
+            try {
+                withContext(Dispatchers.IO) { api.download(active) }
+                receiveSync()
+                break
+            } catch (error: Exception) {
+                if (error.message == "sync_empty") {
+                    delay(1800)
+                } else {
+                    message = error.message ?: "دریافت اطلاعات از موبایل ناموفق بود."
+                    delay(2500)
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(session?.pairingId, aesKey) {
+        val active = session ?: return@LaunchedEffect
         if (aesKey != null) return@LaunchedEffect
         while (true) {
             if (System.currentTimeMillis() / 1000 >= active.expiresAt) {
