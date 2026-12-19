@@ -51,7 +51,7 @@ fun AriaVpnScreen() {
     LaunchedEffect(repository) {
         val initial = withContext(Dispatchers.IO) { repository.getServers() to repository.savedSubscriptionUrl() }
         servers = initial.first
-        subscriptionText = initial.second.ifBlank { sampleSubscriptionUrl }
+        subscriptionText = sampleSubscriptionUrl
         hasSavedSubscription = initial.second.isNotBlank()
     }
 
