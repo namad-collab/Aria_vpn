@@ -27,6 +27,17 @@ class ServerRepository(context: Context) {
     fun importSubscriptionUrl(url: String): List<ServerConfig> =
         importSubscription(SubscriptionFetcher.fetch(url), source = "https")
 
+    /** Replace the previous HTTPS subscription entries, preserving other profiles. */
+    @WorkerThread
+    fun refreshSubscriptionUrl(url: String): List<ServerConfig> {
+        val imported = SubscriptionParser.parse(SubscriptionFetcher.fetch(url), source = "https")
+        require(imported.isNotEmpty()) { "No supported profiles were found in this subscription." }
+        val retained = store.load().filterNot { it.source == "https" }
+        val updated = (retained + imported).distinctBy { it.id }
+        store.save(updated)
+        return updated
+    }
+
     @WorkerThread
     fun addShareLink(link: String): List<ServerConfig> {
         val profile = SubscriptionParser.parseLink(link)
