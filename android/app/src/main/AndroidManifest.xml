@@ -4,7 +4,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application
         android:allowBackup="false"
-        android:banner="@drawable/tv_banner"
+        android:banner="@drawable/ic_aria_logo"
         android:icon="@drawable/ic_aria_logo"
         android:label="Aria VPN"
         android:supportsRtl="true"
