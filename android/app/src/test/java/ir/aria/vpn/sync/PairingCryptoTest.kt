@@ -36,6 +36,27 @@ class PairingCryptoTest {
     }
 
     @Test
+    fun decryptSupportsLargeSyncPayloads() {
+        val sender = PairingCrypto.createEphemeralKeyPair()
+        val receiver = PairingCrypto.createEphemeralKeyPair()
+        val senderKey = PairingCrypto.deriveAesKey(sender.privateKey, receiver.publicKey, "large-payload")
+        val receiverKey = PairingCrypto.deriveAesKey(receiver.privateKey, sender.publicKey, "large-payload")
+        val plain = ByteArray(12_000) { (it % 251).toByte() }
+        try {
+            val encrypted = PairingCrypto.encrypt(plain, senderKey, "large-payload")
+            assert( encrypted.ciphertext.length > 4096 )
+            val decrypted = PairingCrypto.decrypt(encrypted, receiverKey, "large-payload")
+            assertArrayEquals(plain, decrypted)
+            PairingCrypto.clearKey(decrypted)
+        } finally {
+            PairingCrypto.clearKey(senderKey)
+            PairingCrypto.clearKey(receiverKey)
+            sender.destroy()
+            receiver.destroy()
+        }
+    }
+
+    @Test
     fun wrongPairingIdCannotDecryptPayload() {
         val sender = PairingCrypto.createEphemeralKeyPair()
         val receiver = PairingCrypto.createEphemeralKeyPair()
