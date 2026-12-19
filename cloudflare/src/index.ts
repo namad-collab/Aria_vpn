@@ -148,33 +148,59 @@ export default {
 
     if (request.method === "POST" && url.pathname === "/v1/pairing/claim") {
       const body = await readJson(request);
-      if (!body || typeof body.pairing_id !== "string" ||
-          !/^[0-9a-f-]{36}$/i.test(body.pairing_id) ||
-          typeof body.code !== "string" || !/^\d{8}$/.test(body.code) ||
+      if (!body || (body.pairing_id !== undefined &&
+          (typeof body.pairing_id !== "string" || !/^[0-9a-f-]{36}$/i.test(body.pairing_id))) ||
+          typeof body.code !== "string" || !/^\\d{8}$/.test(body.code) ||
           !validPublicKey(body.mobile_public_key)) {
         return respond({ error: "invalid_request" }, 400);
       }
-      const session = await env.DB.prepare(
-        "SELECT id, code_hash, tv_public_key, expires_at, attempts, claimed_at FROM pairing_sessions WHERE id = ?",
-      ).bind(body.pairing_id).first<{
-        id: string; code_hash: string; tv_public_key: string; expires_at: number; attempts: number; claimed_at: number | null;
-      }>();
+
+      // Limit code-only discovery attempts by source IP (hashed before storage).
+      const sourceIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const ipHash = await sha256("aria-pairing-claim|" + sourceIp);
+      const limit = await env.DB.prepare(
+        "INSERT INTO pairing_claim_limits (ip_hash, window_started_at, attempts) VALUES (?, ?, 1) " +
+        "ON CONFLICT(ip_hash) DO UPDATE SET " +
+        "window_started_at = CASE WHEN pairing_claim_limits.window_started_at <= ? THEN excluded.window_started_at ELSE pairing_claim_limits.window_started_at END, " +
+        "attempts = CASE WHEN pairing_claim_limits.window_started_at <= ? THEN 1 ELSE pairing_claim_limits.attempts + 1 END " +
+        "RETURNING attempts",
+      ).bind(ipHash, now, now - 60, now - 60).first<{ attempts: number }>();
+      if (!limit || limit.attempts > 10) return respond({ error: "claim_rate_limited" }, 429);
+
+      const codeHash = await sha256(body.code);
+      let session: {
+        id: string; code_hash: string; tv_public_key: string;
+        expires_at: number; attempts: number; claimed_at: number | null;
+      } | null = null;
+
+      if (typeof body.pairing_id === "string") {
+        session = await env.DB.prepare(
+          "SELECT id, code_hash, tv_public_key, expires_at, attempts, claimed_at FROM pairing_sessions WHERE id = ?",
+        ).bind(body.pairing_id).first<typeof session>();
+      } else {
+        const matches = await env.DB.prepare(
+          "SELECT id, code_hash, tv_public_key, expires_at, attempts, claimed_at FROM pairing_sessions WHERE code_hash = ? AND expires_at > ? AND claimed_at IS NULL AND attempts < ? LIMIT 2",
+        ).bind(codeHash, now, MAX_ATTEMPTS).all<NonNullable<typeof session>>();
+        if (matches.results.length === 1) session = matches.results[0];
+      }
+
       if (!session || session.expires_at <= now || session.claimed_at !== null ||
-          session.attempts >= MAX_ATTEMPTS || session.code_hash !== await sha256(body.code)) {
+          session.attempts >= MAX_ATTEMPTS || session.code_hash !== codeHash) {
         if (session && session.claimed_at === null && session.expires_at > now) {
           await env.DB.prepare("UPDATE pairing_sessions SET attempts = attempts + 1 WHERE id = ? AND claimed_at IS NULL")
-            .bind(body.pairing_id).run();
+            .bind(session.id).run();
         }
         return respond({ error: "pairing_invalid_or_expired" }, 400);
       }
+
       const uploadToken = randomToken();
       const uploadExpiresAt = now + UPLOAD_TTL_SECONDS;
       const claimed = await env.DB.prepare(
         "UPDATE pairing_sessions SET claimed_at = ?, mobile_public_key = ?, upload_token_hash = ?, upload_expires_at = ? WHERE id = ? AND claimed_at IS NULL AND expires_at > ? AND attempts < ?",
       ).bind(now, body.mobile_public_key, await sha256(uploadToken), uploadExpiresAt,
-        body.pairing_id, now, MAX_ATTEMPTS).run();
+        session.id, now, MAX_ATTEMPTS).run();
       if (!claimed.meta.changes) return respond({ error: "pairing_invalid_or_expired" }, 400);
-      return respond({ pairing_id: body.pairing_id, tv_public_key: session.tv_public_key, upload_token: uploadToken, upload_expires_at: uploadExpiresAt });
+      return respond({ pairing_id: session.id, tv_public_key: session.tv_public_key, upload_token: uploadToken, upload_expires_at: uploadExpiresAt });
     }
 
     const statusMatch = /^\/v1\/pairing\/([0-9a-f-]{36})\/status$/i.exec(url.pathname);
