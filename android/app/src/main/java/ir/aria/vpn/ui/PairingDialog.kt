@@ -58,7 +58,7 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
     val saved = remember { api.savedSettings() }
     val scope = rememberCoroutineScope()
 
-    var workerUrl by remember { mutableStateOf(saved.workerUrl.ifBlank { DEFAULT_WORKER_URL }) }
+    var workerUrl by remember { mutableStateOf(DEFAULT_WORKER_URL) }
     var session by remember { mutableStateOf<TvPairingSession?>(null) }
     var aesKey by remember { mutableStateOf<ByteArray?>(null) }
     var confirmationCode by remember { mutableStateOf<String?>(null) }
