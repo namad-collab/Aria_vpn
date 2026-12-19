@@ -54,7 +54,7 @@ class ServerRepository(context: Context) {
             "اشتراک دریافت شد اما هیچ پروفایل پشتیبانی‌شده‌ای داخل آن نبود؛ فهرست قبلی حفظ شد."
         }
         val retained = store.load().filterNot {
-            it.source == source || (it.source == "https" && source == sourceForUrl(normalized))
+            it.source == source || it.source == "https"
         }
         val updated = (retained + imported).distinctBy { it.id }
         store.save(updated)
