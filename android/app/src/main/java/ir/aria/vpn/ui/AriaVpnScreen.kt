@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.aria.vpn.R
+import ir.aria.vpn.data.ConnectionHistoryEntry
 import ir.aria.vpn.data.ServerConfig
 import ir.aria.vpn.data.ServerRepository
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +40,7 @@ fun AriaVpnScreen() {
     val repository = remember { ServerRepository(context) }
     val scope = rememberCoroutineScope()
     var servers by remember { mutableStateOf<List<ServerConfig>>(emptyList()) }
+    var history by remember { mutableStateOf<List<ConnectionHistoryEntry>>(emptyList()) }
     val sampleSubscriptionUrl = "https://musicfarsifull.com/sub/aHBrXzk4ODEsMTc5NjY0MTE4OQzzmNM8Yilg"
     var subscriptionText by remember { mutableStateOf(sampleSubscriptionUrl) }
     var addFocused by remember { mutableStateOf(false) }
@@ -50,10 +54,11 @@ fun AriaVpnScreen() {
     var selectedServerId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(repository) {
-        val initial = withContext(Dispatchers.IO) { repository.getServers() to repository.savedSubscriptionUrl() }
+        val initial = withContext(Dispatchers.IO) { Triple(repository.getServers(), repository.savedSubscriptionUrl(), repository.getConnectionHistory()) }
         servers = initial.first
         subscriptionText = sampleSubscriptionUrl
         hasSavedSubscription = initial.second.isNotBlank()
+        history = initial.third
     }
 
     fun importSubscription(refresh: Boolean) {
@@ -71,6 +76,7 @@ fun AriaVpnScreen() {
                     else repository.importSubscription(raw)
                 }
                 servers = updated
+                history = withContext(Dispatchers.IO) { repository.rememberConnectionInput(raw) }
                 if (raw.startsWith("https://", ignoreCase = true)) { subscriptionText = raw; hasSavedSubscription = true } else if (!refresh) subscriptionText = ""
                 message = if (refresh) "اشتراک بروزرسانی شد؛ " + updated.size + " سرور در فهرست است." else "ورودی با موفقیت اضافه شد؛ " + updated.size + " سرور در فهرست است."
             } catch (error: Exception) {
