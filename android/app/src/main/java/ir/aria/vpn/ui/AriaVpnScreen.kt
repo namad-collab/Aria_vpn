@@ -23,7 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,28 +33,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private data class DemoServer(val name: String, val region: String, val status: String)
-
-private val demoServers = listOf(
-    DemoServer("آلمان - فرانکفورت", "اروپا", "نمونه نمایشی"),
-    DemoServer("هلند - آمستردام", "اروپا", "نمونه نمایشی"),
-    DemoServer("فنلاند - هلسینکی", "اروپا", "نمونه نمایشی"),
-    DemoServer("ترکیه - استانبول", "آسیا", "نمونه نمایشی")
-)
+import ir.aria.vpn.data.ServerConfig
+import ir.aria.vpn.data.ServerRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun AriaVpnScreen() {
+    val context = LocalContext.current
+    val repository = remember { ServerRepository(context) }
+    var servers by remember { mutableStateOf<List<ServerConfig>>(emptyList()) }
     var search by remember { mutableStateOf("") }
+    var subscriptionText by remember { mutableStateOf("") }
     var page by remember { mutableStateOf(0) }
+    var message by remember { mutableStateOf("برای شروع، لینک سرور یا متن اشتراک را وارد کنید.") }
+    var isImporting by remember { mutableStateOf(false) }
+
+    LaunchedEffect(repository) {
+        servers = withContext(Dispatchers.IO) { repository.getServers() }
+    }
+
     val pageSize = 3
-    val filtered = demoServers.filter {
-        it.name.contains(search, ignoreCase = true) || it.region.contains(search, ignoreCase = true)
+    val filtered = servers.filter {
+        it.name.contains(search, ignoreCase = true) ||
+            it.host.contains(search, ignoreCase = true) ||
+            it.protocol.name.contains(search, ignoreCase = true)
     }
     val pageCount = ((filtered.size + pageSize - 1) / pageSize).coerceAtLeast(1)
     val safePage = page.coerceIn(0, pageCount - 1)
@@ -63,17 +72,17 @@ fun AriaVpnScreen() {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 42.dp, vertical = 28.dp),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 42.dp, vertical = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(28.dp)
             ) {
                 Column(
-                    modifier = Modifier.weight(1.2f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                    modifier = Modifier.weight(1.05f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column {
                             Text("ARIA VPN", color = MaterialTheme.colorScheme.primary, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-                            Text("اتصال امن، ساده و هوشمند", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
+                            Text("مدیریت اتصال و سرورها", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
                         }
                         Spacer(Modifier.weight(1f))
                         StatusPill()
@@ -84,15 +93,15 @@ fun AriaVpnScreen() {
                         shape = RoundedCornerShape(24.dp)
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(24.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier.fillMaxWidth().padding(22.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text("وضعیت اتصال", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp)
-                            Text("هنوز متصل نشده‌اید", fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                            Text("هنوز متصل نشده‌اید", fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             Text(
-                                "موتور اتصال هنوز پیاده‌سازی نشده است؛ این نسخه فقط رابط کاربری را نمایش می‌دهد.",
+                                "مدیریت و ذخیره سرورها فعال است؛ موتور اتصال VPN هنوز آماده نیست.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 16.sp
+                                fontSize = 15.sp
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 MetricCard("دانلود", "—")
@@ -107,26 +116,56 @@ fun AriaVpnScreen() {
                         modifier = Modifier.height(54.dp),
                         colors = ButtonDefaults.buttonColors(disabledContainerColor = Color(0xFF31516A))
                     ) { Text("اتصال (در دست توسعه)", fontSize = 17.sp) }
+                    Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     Spacer(Modifier.weight(1f))
                     Text("نسخه آزمایشی ۰.۱.۰", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 }
 
                 Column(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("انتخاب سرور", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Text("سرورهای من · ${servers.size}", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = subscriptionText,
+                        onValueChange = { subscriptionText = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                        maxLines = 3,
+                        label = { Text("لینک سرور یا متن اشتراک") },
+                        placeholder = { Text("ssh:// ، vmess:// ، vless:// ، trojan:// ، ss://") }
+                    )
+                    Button(
+                        onClick = {
+                            if (!isImporting && subscriptionText.isNotBlank()) {
+                                isImporting = true
+                                val raw = subscriptionText
+                                // Never log or display the supplied subscription text.
+                                kotlinx.coroutines.GlobalScope // placeholder removed below
+                            }
+                        },
+                        enabled = subscriptionText.isNotBlank() && !isImporting,
+                        modifier = Modifier.height(44.dp)
+                    ) { Text(if (isImporting) "در حال افزودن..." else "افزودن / واردکردن اشتراک") }
+
                     OutlinedTextField(
                         value = search,
                         onValueChange = { search = it; page = 0 },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        label = { Text("جست‌وجوی کشور یا شهر") }
+                        label = { Text("جست‌وجوی نام، میزبان یا پروتکل") }
                     )
                     if (visible.isEmpty()) {
-                        Text("سروری با این عبارت پیدا نشد.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            if (servers.isEmpty()) "هنوز سروری ذخیره نشده است." else "سروری با این عبارت پیدا نشد.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     } else {
-                        visible.forEach { ServerCard(it) }
+                        visible.forEach { server ->
+                            ServerCard(server = server, onDelete = {
+                                servers = withContextPlaceholder(servers, server)
+                            })
+                        }
                     }
                     Spacer(Modifier.weight(1f))
                     Row(
@@ -135,7 +174,7 @@ fun AriaVpnScreen() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Button(onClick = { if (safePage > 0) page = safePage - 1 }, enabled = safePage > 0) { Text("قبلی") }
-                        Text("صفحه ${safePage + 1} از ${pageCount}", fontSize = 15.sp)
+                        Text("صفحه ${safePage + 1} از $pageCount", fontSize = 15.sp)
                         Button(onClick = { if (safePage < pageCount - 1) page = safePage + 1 }, enabled = safePage < pageCount - 1) { Text("بعدی") }
                     }
                 }
@@ -158,15 +197,15 @@ private fun StatusPill() {
 @Composable
 private fun MetricCard(title: String, value: String) {
     Column(
-        modifier = Modifier.width(92.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF0D1B31)).padding(12.dp)
+        modifier = Modifier.width(86.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF0D1B31)).padding(11.dp)
     ) {
-        Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-        Text(value, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        Text(value, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-private fun ServerCard(server: DemoServer) {
+private fun ServerCard(server: ServerConfig, onDelete: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth()
@@ -175,13 +214,15 @@ private fun ServerCard(server: DemoServer) {
             .border(if (focused) 2.dp else 1.dp, if (focused) MaterialTheme.colorScheme.primary else Color(0xFF263A58), RoundedCornerShape(16.dp))
             .onFocusChanged { focused = it.isFocused }
             .focusable()
-            .padding(16.dp),
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(server.name, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(server.region, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(server.name, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("${server.protocol.name}  ·  ${server.host}:${server.port}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(server.status, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(onClick = onDelete, modifier = Modifier.height(38.dp)) {
+            Text("حذف", fontSize = 12.sp)
+        }
     }
 }
