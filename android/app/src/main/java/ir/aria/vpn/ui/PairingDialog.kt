@@ -199,8 +199,6 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
                         fontWeight = FontWeight.Black,
                         letterSpacing = 7.sp
                     )
-                    Text("شناسه نشست", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(activeSession.pairingId, fontSize = 12.sp)
                     Spacer(Modifier.height(2.dp))
                     Text("روش دوم: QR را با دوربین موبایل اسکن کنید.")
                     qrBitmap?.let {
