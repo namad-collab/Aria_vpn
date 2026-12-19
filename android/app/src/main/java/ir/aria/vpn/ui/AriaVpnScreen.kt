@@ -120,7 +120,7 @@ fun AriaVpnScreen() {
                         colors = ButtonDefaults.buttonColors(disabledContainerColor = Color(0xFF29415B))
                     ) { Text("اتصال", fontSize = 17.sp) }
                     Button(onClick = { showPairing = true }, modifier = Modifier.weight(1f).height(52.dp).onFocusChanged { mobileFocused = it.isFocused }, colors = ButtonDefaults.buttonColors(containerColor = if (mobileFocused) Color(0xFF1CA8C0) else MaterialTheme.colorScheme.primary)) {
-                        Text("اتصال با موبایل / همگام‌سازی", fontSize = 16.sp)
+                        Text("اتصال با موبایل / همگام‌سازی", fontSize = 16.sp, fontWeight = if (mobileFocused) FontWeight.Black else FontWeight.SemiBold)
                     }
                 }
 
@@ -129,7 +129,7 @@ fun AriaVpnScreen() {
                     onValueChange = { subscriptionText = it },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 1, maxLines = 2,
-                    label = { Text("آدرس اشتراک یا لینک سرور") },
+                    label = { Text("آدرس اشتراک یا لینک سرور", fontWeight = if (inputFocused) FontWeight.Bold else FontWeight.Normal) },
                     placeholder = { Text("https://… یا vmess:// ، vless:// ، trojan:// ، ss:// ، ssh://") }
                 )
 
@@ -210,9 +210,9 @@ private fun ServerRow(server: ServerConfig, onDelete: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(server.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(server.name, color = if (focused) Color(0xFFFFFFFF) else Color(0xFFE3ECF8), fontSize = if (focused) 17.sp else 16.sp, fontWeight = if (focused) FontWeight.Black else FontWeight.Bold, maxLines = 1)
             Text("${server.protocol.name}  ·  ${server.host}:${server.port}", color = Color(0xFF9FB1C8), fontSize = 12.sp, maxLines = 1)
         }
-        Button(onClick = onDelete, modifier = Modifier.height(36.dp)) { Text("حذف", fontSize = 12.sp) }
+        Button(onClick = onDelete, modifier = Modifier.height(36.dp).onFocusChanged { deleteFocused = it.isFocused }, colors = ButtonDefaults.buttonColors(containerColor = if (deleteFocused) Color(0xFFD34D5D) else Color(0xFF40516B))) { Text("حذف", fontSize = 12.sp, fontWeight = if (deleteFocused) FontWeight.Black else FontWeight.SemiBold) }
     }
 }
