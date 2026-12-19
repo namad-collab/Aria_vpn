@@ -150,7 +150,7 @@ export default {
       const body = await readJson(request);
       if (!body || (body.pairing_id !== undefined &&
           (typeof body.pairing_id !== "string" || !/^[0-9a-f-]{36}$/i.test(body.pairing_id))) ||
-          typeof body.code !== "string" || !/^\\d{8}$/.test(body.code) ||
+          typeof body.code !== "string" || !/^\d{8}$/.test(body.code)) ||
           !validPublicKey(body.mobile_public_key)) {
         return respond({ error: "invalid_request" }, 400);
       }
