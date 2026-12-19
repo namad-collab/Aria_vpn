@@ -55,14 +55,14 @@ const bearer = (request: Request): string | null => {
 };
 
 const validPublicKey = (value: unknown): value is string =>
-  typeof value === "string" && /^[A-Za-z0-9_-]{40,256}$/.test(value);
+  typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value);
 
 const validCiphertext = (value: unknown): value is string =>
   typeof value === "string" && value.length >= 16 && value.length <= 1_000_000 &&
   /^[A-Za-z0-9_-]+$/.test(value);
 
 const validNonce = (value: unknown): value is string =>
-  typeof value === "string" && /^[A-Za-z0-9_-]{12,64}$/.test(value);
+  typeof value === "string" && /^[A-Za-z0-9_-]{16}$/.test(value);
 
 async function authenticateDevice(request: Request, env: Env) {
   const token = bearer(request);
