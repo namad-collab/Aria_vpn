@@ -76,9 +76,9 @@ function render() {
         <h1>سرورهایت را همگام‌سازی کن</h1>
         <p class="intro">کد نمایش‌داده‌شده روی تلویزیون را وارد کن یا این صفحه را با QR تلویزیون باز کن. هر دو روش به یک نشست متصل می‌شوند.</p>
         <p class="origin-note">این پنل و سرویس همگام‌سازی روی یک نشانی امن اجرا می‌شوند: <bdi dir="ltr">${escapeHtml(apiDefault)}</bdi></p>
-        <div class="two-fields">
-          <div><label for="pairingId">شناسه نشست</label><input id="pairingId" dir="ltr" placeholder="شناسه روی تلویزیون" value="${escapeHtml(qrEntry?.pairingId ?? "")}" /></div>
-          <div><label for="pairCode">کد ۸ رقمی</label><input id="pairCode" dir="ltr" inputmode="numeric" maxlength="8" placeholder="۰۰۰۰۰۰۰۰" value="${escapeHtml(qrEntry?.code ?? "")}" /></div>
+        <div>
+          <label for="pairCode">کد اتصال ۸ رقمی تلویزیون</label>
+          <input id="pairCode" dir="ltr" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="۰۰۰۰۰۰۰۰" value="${escapeHtml(qrEntry?.code ?? "")}" />
         </div>
         <button id="connect" class="primary">اتصال به تلویزیون</button>
         <div id="status" class="status" role="status" aria-live="polite">پس از اتصال، کد تأیید روی هر دو دستگاه نمایش داده می‌شود.</div>
@@ -111,7 +111,6 @@ function escapeHtml(value: string): string {
 
 async function connect() {
   const base = window.location.origin;
-  const pairingId = document.querySelector<HTMLInputElement>("#pairingId")!.value.trim();
   const code = document.querySelector<HTMLInputElement>("#pairCode")!.value.trim();
   if (!/^https:\/\//i.test(base) && !/^http:\/\/localhost(?::\d+)?$/i.test(base)) {
     setStatus("نشانی سرویس باید HTTPS باشد (به‌جز localhost برای توسعه).", "error"); return;
@@ -132,11 +131,12 @@ async function connect() {
       body: JSON.stringify({ code, mobile_public_key: base64url(publicKey) })
     });
     if (!claim.tv_public_key) throw new Error("کلید عمومی تلویزیون از سرویس دریافت نشد.");
+    const pairingId = claim.pairing_id;
     shared = x25519.getSharedSecret(privateKey, fromBase64url(claim.tv_public_key));
     const aesKey = hkdf(sha256, shared, enc.encode(pairingId), enc.encode("aria-vpn-sync-v1"), 32);
     const fingerprint = sha256(new Uint8Array([...aesKey, ...enc.encode("aria-vpn-confirm-v1")]));
     const number = (((fingerprint[0] * 0x1000000) + (fingerprint[1] << 16) + (fingerprint[2] << 8) + fingerprint[3]) >>> 0) % 100000000;
-    const pairingId = claim.pairing_id;\n    pairing = { workerUrl: base, pairingId, code, uploadToken: claim.upload_token, aesKey, confirmationCode: String(number).padStart(8, "0") };
+    pairing = { workerUrl: base, pairingId, code, uploadToken: claim.upload_token, aesKey, confirmationCode: String(number).padStart(8, "0") };
     document.querySelector<HTMLElement>("#confirmationCode")!.textContent = pairing.confirmationCode;
     document.querySelector<HTMLElement>("#syncArea")!.hidden = false;
     setStatus("اتصال برقرار شد. کد تأیید را با تلویزیون مقایسه کن.", "success");
