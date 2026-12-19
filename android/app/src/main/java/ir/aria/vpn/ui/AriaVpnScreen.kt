@@ -10,8 +10,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items as rowItems
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.aria.vpn.R
 import ir.aria.vpn.data.ConnectionHistoryEntry
-import ir.aria.vpn.data.ConnectionHistoryEntry
 import ir.aria.vpn.data.ServerConfig
 import ir.aria.vpn.data.ServerRepository
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +40,6 @@ fun AriaVpnScreen() {
     val repository = remember { ServerRepository(context) }
     val scope = rememberCoroutineScope()
     var servers by remember { mutableStateOf<List<ServerConfig>>(emptyList()) }
-    var history by remember { mutableStateOf<List<ConnectionHistoryEntry>>(emptyList()) }
     var history by remember { mutableStateOf<List<ConnectionHistoryEntry>>(emptyList()) }
     val sampleSubscriptionUrl = "https://musicfarsifull.com/sub/aHBrXzk4ODEsMTc5NjY0MTE4OQzzmNM8Yilg"
     var subscriptionText by remember { mutableStateOf(sampleSubscriptionUrl) }
