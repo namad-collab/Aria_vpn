@@ -6,7 +6,7 @@ compatibility_date = "2026-12-19"
 # Never put account IDs, API tokens, or secret values in this public file.
 [[d1_databases]]
 binding = "DB"
-database_name = "aria-vpn-sync"
+database_name = "aria-vpn-sync-v2"
 database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
