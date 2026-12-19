@@ -41,7 +41,7 @@ object PairingCrypto {
         val privateKey = ByteArray(32)
         val publicKey = ByteArray(32)
         X25519.generatePrivateKey(random, privateKey)
-        X25519.generatePublicKey(privateKey, publicKey)
+        X25519.generatePublicKey(privateKey, 0, publicKey, 0)
         return EphemeralKeyPair(privateKey, encode(publicKey))
     }
 
@@ -56,7 +56,7 @@ object PairingCrypto {
         require(peerBytes.size == 32) { "Invalid peer public key" }
 
         val sharedSecret = ByteArray(32)
-        check(X25519.calculateAgreement(privateKey, peerBytes, sharedSecret)) {
+        check(X25519.calculateAgreement(privateKey, 0, peerBytes, 0, sharedSecret, 0)) {
             "Invalid X25519 peer key"
         }
 
