@@ -58,6 +58,7 @@ fun AriaVpnScreen() {
     var page by remember { mutableStateOf(0) }
     var message by remember { mutableStateOf("برای شروع، لینک سرور یا متن اشتراک را وارد کنید.") }
     var isImporting by remember { mutableStateOf(false) }
+    var showPairing by remember { mutableStateOf(false) }
 
     LaunchedEffect(repository) {
         servers = withContext(Dispatchers.IO) { repository.getServers() }
@@ -120,6 +121,10 @@ fun AriaVpnScreen() {
                         modifier = Modifier.height(54.dp),
                         colors = ButtonDefaults.buttonColors(disabledContainerColor = Color(0xFF31516A))
                     ) { Text("اتصال (در دست توسعه)", fontSize = 17.sp) }
+                    Button(
+                        onClick = { showPairing = true },
+                        modifier = Modifier.height(48.dp)
+                    ) { Text("اتصال موبایل / همگام‌سازی") }
                     Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     Spacer(Modifier.weight(1f))
                     Text("نسخه آزمایشی ۰.۱.۰", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
@@ -205,6 +210,15 @@ fun AriaVpnScreen() {
                 }
             }
         }
+    }
+    if (showPairing) {
+        PairingDialog(
+            onDismiss = { showPairing = false },
+            onImported = { updated ->
+                servers = updated
+                message = "فهرست سرورها از موبایل همگام‌سازی شد."
+            }
+        )
     }
 }
 
