@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-در اجرای محلی، برای تست API باید Worker محلی را جداگانه اجرا کنید و آدرس سرویس را مطابق تنظیمات محیط توسعه در کد وارد کنید. نسخه انتشار، API را از `window.location.origin` فراخوانی می‌کند.
+در نسخه انتشار، API از `window.location.origin` فراخوانی می‌شود؛ پنل و API باید روی یک Worker origin باشند.
 
 ## انتشار
 
