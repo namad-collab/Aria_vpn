@@ -168,20 +168,17 @@ export default {
       if (!limit || limit.attempts > 10) return respond({ error: "claim_rate_limited" }, 429);
 
       const codeHash = await sha256(body.code);
-      let session: {
+      type PairingSessionRow = {
         id: string; code_hash: string; tv_public_key: string;
         expires_at: number; attempts: number; claimed_at: number | null;
-      } | null = null;
-
-      if (typeof body.pairing_id === "string") {
-        session = await env.DB.prepare(
-          "SELECT id, code_hash, tv_public_key, expires_at, attempts, claimed_at FROM pairing_sessions WHERE id = ?",
-        ).bind(body.pairing_id).first<typeof session>();
-      } else {
-        session = await env.DB.prepare(
-          "SELECT id, code_hash, tv_public_key, expires_at, attempts, claimed_at FROM pairing_sessions WHERE code_hash = ? AND expires_at > ? AND claimed_at IS NULL AND attempts < ? LIMIT 1",
-        ).bind(codeHash, now, MAX_ATTEMPTS).first<NonNullable<typeof session>>();
-      }
+      };
+      const session: PairingSessionRow | null = typeof body.pairing_id === "string"
+        ? await env.DB.prepare(
+            "SELECT id, code_hash, tv_public_key, expires_at, attempts, claimed_at FROM pairing_sessions WHERE id = ?",
+          ).bind(body.pairing_id).first<PairingSessionRow>()
+        : await env.DB.prepare(
+            "SELECT id, code_hash, tv_public_key, expires_at, attempts, claimed_at FROM pairing_sessions WHERE code_hash = ? AND expires_at > ? AND claimed_at IS NULL AND attempts < ? LIMIT 1",
+          ).bind(codeHash, now, MAX_ATTEMPTS).first<PairingSessionRow>();
 
       if (!session || session.expires_at <= now || session.claimed_at !== null ||
           session.attempts >= MAX_ATTEMPTS || session.code_hash !== codeHash) {
