@@ -23,10 +23,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,12 +44,14 @@ import androidx.compose.ui.unit.sp
 import ir.aria.vpn.data.ServerConfig
 import ir.aria.vpn.data.ServerRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
 fun AriaVpnScreen() {
     val context = LocalContext.current
     val repository = remember { ServerRepository(context) }
+    val scope = rememberCoroutineScope()
     var servers by remember { mutableStateOf<List<ServerConfig>>(emptyList()) }
     var search by remember { mutableStateOf("") }
     var subscriptionText by remember { mutableStateOf("") }
@@ -140,8 +144,20 @@ fun AriaVpnScreen() {
                             if (!isImporting && subscriptionText.isNotBlank()) {
                                 isImporting = true
                                 val raw = subscriptionText
-                                // Never log or display the supplied subscription text.
-                                kotlinx.coroutines.GlobalScope // placeholder removed below
+                                scope.launch {
+                                    try {
+                                        val updated = withContext(Dispatchers.IO) {
+                                            repository.importSubscription(raw)
+                                        }
+                                        servers = updated
+                                        subscriptionText = ""
+                                        message = if (updated.isEmpty()) "لینک قابل پشتیبانی پیدا نشد." else "فهرست سرورها به‌روزرسانی شد."
+                                    } catch (_: Exception) {
+                                        message = "واردکردن اشتراک ناموفق بود؛ قالب لینک را بررسی کنید."
+                                    } finally {
+                                        isImporting = false
+                                    }
+                                }
                             }
                         },
                         enabled = subscriptionText.isNotBlank() && !isImporting,
@@ -163,7 +179,12 @@ fun AriaVpnScreen() {
                     } else {
                         visible.forEach { server ->
                             ServerCard(server = server, onDelete = {
-                                servers = withContextPlaceholder(servers, server)
+                                scope.launch {
+                                    servers = withContext(Dispatchers.IO) {
+                                        repository.removeServer(server.id)
+                                    }
+                                    message = "سرور حذف شد."
+                                }
                             })
                         }
                     }
