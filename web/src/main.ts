@@ -129,14 +129,14 @@ async function connect() {
     const publicKey = x25519.getPublicKey(privateKey);
     const claim = await api<{ pairing_id: string; upload_token: string; tv_public_key: string }>(base, "/v1/pairing/claim", {
       method: "POST",
-      body: JSON.stringify({ pairing_id: pairingId, code, mobile_public_key: base64url(publicKey) })
+      body: JSON.stringify({ code, mobile_public_key: base64url(publicKey) })
     });
     if (!claim.tv_public_key) throw new Error("کلید عمومی تلویزیون از سرویس دریافت نشد.");
     shared = x25519.getSharedSecret(privateKey, fromBase64url(claim.tv_public_key));
     const aesKey = hkdf(sha256, shared, enc.encode(pairingId), enc.encode("aria-vpn-sync-v1"), 32);
     const fingerprint = sha256(new Uint8Array([...aesKey, ...enc.encode("aria-vpn-confirm-v1")]));
     const number = (((fingerprint[0] * 0x1000000) + (fingerprint[1] << 16) + (fingerprint[2] << 8) + fingerprint[3]) >>> 0) % 100000000;
-    pairing = { workerUrl: base, pairingId, code, uploadToken: claim.upload_token, aesKey, confirmationCode: String(number).padStart(8, "0") };
+    const pairingId = claim.pairing_id;\n    pairing = { workerUrl: base, pairingId, code, uploadToken: claim.upload_token, aesKey, confirmationCode: String(number).padStart(8, "0") };
     document.querySelector<HTMLElement>("#confirmationCode")!.textContent = pairing.confirmationCode;
     document.querySelector<HTMLElement>("#syncArea")!.hidden = false;
     setStatus("اتصال برقرار شد. کد تأیید را با تلویزیون مقایسه کن.", "success");
