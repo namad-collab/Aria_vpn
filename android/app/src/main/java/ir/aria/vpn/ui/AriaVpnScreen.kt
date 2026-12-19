@@ -136,8 +136,8 @@ fun AriaVpnScreen() {
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
                         maxLines = 3,
-                        label = { Text("لینک سرور یا متن اشتراک") },
-                        placeholder = { Text("ssh:// ، vmess:// ، vless:// ، trojan:// ، ss://") }
+                        label = { Text("آدرس HTTPS اشتراک یا لینک سرور / متن اشتراک") },
+                        placeholder = { Text("https://… یا ssh:// ، vmess:// ، vless:// ، trojan:// ، ss://") }
                     )
                     Button(
                         onClick = {
@@ -147,7 +147,11 @@ fun AriaVpnScreen() {
                                 scope.launch {
                                     try {
                                         val updated = withContext(Dispatchers.IO) {
-                                            repository.importSubscription(raw)
+                                            if (raw.trim().startsWith("https://", ignoreCase = true)) {
+                                                repository.importSubscriptionUrl(raw)
+                                            } else {
+                                                repository.importSubscription(raw)
+                                            }
                                         }
                                         servers = updated
                                         subscriptionText = ""
