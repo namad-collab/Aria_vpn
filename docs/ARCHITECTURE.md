@@ -11,8 +11,9 @@
 ## Pairing flow
 
 1. TV creates a pairing session and displays a device identifier plus a short-lived code.
-2. User opens the mobile portal and enters the device identifier and code.
-3. The phone and TV establish a shared encryption context through an authenticated pairing handshake.
+2. The TV offers two equivalent ways to open the same mobile web pairing page: enter the short numeric code on the portal, or scan a QR code that opens the portal with the pairing session prefilled.
+3. The QR link carries only the pairing ID and short-lived code in the URL fragment; the web page removes the fragment from browser history immediately after reading it. Neither method bypasses the authenticated key exchange.
+4. The phone and TV establish a shared encryption context through an authenticated pairing handshake and compare the same confirmation code on both screens.
 4. The phone uploads only client-encrypted configuration data.
 5. The TV retrieves and decrypts the payload locally.
 6. Pairing credentials expire and cannot be reused; users can revoke a paired device.
