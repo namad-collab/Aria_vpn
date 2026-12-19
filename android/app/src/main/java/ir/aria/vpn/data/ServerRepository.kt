@@ -11,11 +11,45 @@ import java.security.MessageDigest
 class ServerRepository(context: Context) {
     private val appContext = context.applicationContext
     private val store = EncryptedServerStore(appContext)
+    private val historyStore = EncryptedConnectionHistoryStore(appContext)
     private val preferences = appContext.getSharedPreferences("aria_subscription", Context.MODE_PRIVATE)
 
     @WorkerThread
     fun getServers(): List<ServerConfig> = store.load()
 
+    @WorkerThread
+    fun getConnectionHistory(): List<ConnectionHistoryEntry> = historyStore.load()
+
+    /** Save the original input separately from the active server list. */
+    @WorkerThread
+    fun rememberConnectionInput(input: String): List<ConnectionHistoryEntry> {
+        val normalized = input.trim()
+        require(normalized.isNotBlank()) { "ورودی خالی است." }
+        val parsed = SubscriptionParser.parse(normalized)
+        val label = when {
+            normalized.startsWith("https://", ignoreCase = true) -> "اشتراک · " + normalized.substringAfter("://").take(42)
+            parsed.size == 1 -> parsed.first().name
+            parsed.isNotEmpty() -> "مجموعه کانفیگ · " + parsed.size + " مورد"
+            else -> normalized.substringBefore("?").take(48)
+        }
+        val entry = ConnectionHistoryEntry(
+            id = EncryptedConnectionHistoryStore.stableId(normalized),
+            label = label,
+            input = normalized,
+            kind = if (normalized.startsWith("https://", ignoreCase = true)) "subscription" else "config",
+            addedAtEpochMs = System.currentTimeMillis()
+        )
+        val updated = (listOf(entry) + historyStore.load().filterNot { it.id == entry.id }).take(MAX_HISTORY_ENTRIES)
+        historyStore.save(updated)
+        return updated
+    }
+
+    @WorkerThread
+    fun removeConnectionHistory(id: String): List<ConnectionHistoryEntry> {
+        val updated = historyStore.load().filterNot { it.id == id }
+        historyStore.save(updated)
+        return updated
+    }
     fun savedSubscriptionUrl(): String = preferences.getString(KEY_SUBSCRIPTION_URL, "").orEmpty()
 
     @WorkerThread
@@ -105,5 +139,6 @@ class ServerRepository(context: Context) {
 
     private companion object {
         const val KEY_SUBSCRIPTION_URL = "last_subscription_url"
+        const val MAX_HISTORY_ENTRIES = 100
     }
 }
