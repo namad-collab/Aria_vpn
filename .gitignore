@@ -1,0 +1,21 @@
+# Node / Vite
+node_modules/
+web/dist/
+web/.env
+web/.env.*
+!web/.env.example
+
+# Cloudflare local configuration
+cloudflare/.dev.vars
+cloudflare/.wrangler/
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
+
+# Local IDE files
+.idea/
+.DS_Store
