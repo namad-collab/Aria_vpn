@@ -189,7 +189,7 @@ fun PairingDialog(onDismiss: () -> Unit, onImported: (List<ServerConfig>) -> Uni
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(if (busy) "در حال آماده‌سازی..." else "ساخت کد و QR") }
                 } else {
-                    Text("روش اول: شناسه نشست و کد زیر را در صفحه وب موبایل دستی وارد کنید.")
+                    Text("در صفحه وب موبایل فقط همین کد ۸ رقمی را وارد کنید؛ نیازی به شناسه نشست نیست.")
                     Text("کد اتصال", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         activeSession.code,
