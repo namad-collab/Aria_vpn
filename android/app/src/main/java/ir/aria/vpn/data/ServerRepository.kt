@@ -24,6 +24,10 @@ class ServerRepository(context: Context) {
     }
 
     @WorkerThread
+    fun importSubscriptionUrl(url: String): List<ServerConfig> =
+        importSubscription(SubscriptionFetcher.fetch(url), source = "https")
+
+    @WorkerThread
     fun addShareLink(link: String): List<ServerConfig> {
         val profile = SubscriptionParser.parseLink(link)
             ?: throw IllegalArgumentException("Unsupported or invalid server link")
