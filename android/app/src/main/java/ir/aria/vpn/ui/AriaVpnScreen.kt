@@ -5,8 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -46,7 +47,7 @@ fun AriaVpnScreen() {
     var hasSavedSubscription by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("برای افزودن سرور، لینک یا آدرس اشتراک را وارد کنید.") }
     var isImporting by remember { mutableStateOf(false) }
-    var showPairing by remember { mutableStateOf(false) }
+    var selectedServerId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(repository) {
         val initial = withContext(Dispatchers.IO) { repository.getServers() to repository.savedSubscriptionUrl() }
@@ -117,16 +118,12 @@ fun AriaVpnScreen() {
                     }
                 }
 
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(
-                        onClick = {}, enabled = false,
-                        modifier = Modifier.weight(1f).height(52.dp),
-                        colors = ButtonDefaults.buttonColors(disabledContainerColor = Color(0xFF29415B))
-                    ) { Text("اتصال", fontSize = 17.sp) }
-                    Button(onClick = { showPairing = true }, modifier = Modifier.weight(1f).height(52.dp).onFocusChanged { mobileFocused = it.isFocused }, colors = ButtonDefaults.buttonColors(containerColor = if (mobileFocused) Color(0xFF1CA8C0) else MaterialTheme.colorScheme.primary)) {
-                        Text("اتصال با موبایل / همگام‌سازی", fontSize = 16.sp, fontWeight = if (mobileFocused) FontWeight.Black else FontWeight.SemiBold)
-                    }
-                }
+                Button(
+                    onClick = { message = "برای اتصال واقعی، موتور VPN هنوز باید به برنامه اضافه شود." },
+                    enabled = false,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    colors = ButtonDefaults.buttonColors(disabledContainerColor = Color(0xFF29415B))
+                ) { Text("اتصال  ·  موتور اتصال در حال تکمیل", fontSize = 16.sp) }
 
                 OutlinedTextField(
                     value = subscriptionText,
@@ -173,17 +170,21 @@ fun AriaVpnScreen() {
                             Text("لینک اشتراک را در کادر بالا وارد کنید.", color = Color(0xFF9FB1C8), fontSize = 14.sp)
                         }
                     } else {
-                        LazyColumn(
-                            Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(7),
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp),
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
                             items(servers, key = { it.id }) { server ->
-                                ServerRow(server) {
-                                    scope.launch {
-                                        servers = withContext(Dispatchers.IO) { repository.removeServer(server.id) }
-                                        message = "سرور حذف شد."
+                                ServerTile(
+                                    server = server,
+                                    selected = selectedServerId == server.id,
+                                    onConnect = {
+                                        selectedServerId = server.id
+                                        message = "لوکیشن انتخاب شد؛ موتور اتصال واقعی هنوز یکپارچه نشده است."
                                     }
-                                }
+                                )
                             }
                         }
                     }
@@ -193,33 +194,40 @@ fun AriaVpnScreen() {
         }
     }
 
-    if (showPairing) PairingDialog(
-        onDismiss = { showPairing = false },
-        onImported = { updated ->
-            servers = updated
-            message = "فهرست سرورها از موبایل همگام‌سازی شد."
-        }
-    )
 }
 
 @Composable
-private fun ServerRow(server: ServerConfig, onDelete: () -> Unit) {
+private fun ServerTile(server: ServerConfig, selected: Boolean, onConnect: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    var deleteFocused by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (focused) Color(0xFF1B4260) else Color(0xFF172B46))
-            .border(if (focused) 2.dp else 1.dp, if (focused) Color(0xFF42DCEB) else Color(0xFF2B405D), RoundedCornerShape(14.dp))
-            .onFocusChanged { focused = it.isFocused }
-            .focusable()
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+    var buttonFocused by remember { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.fillMaxWidth().height(112.dp)
+            .border(
+                if (focused || selected) 2.dp else 1.dp,
+                if (focused || selected) Color(0xFF42DCEB) else Color(0xFF2B405D),
+                RoundedCornerShape(13.dp)
+            )
+            .onFocusChanged { focused = it.isFocused },
+        shape = RoundedCornerShape(13.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (focused || selected) Color(0xFF1B4260) else Color(0xFF172B46)
+        )
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(server.name, color = if (focused) Color(0xFFFFFFFF) else Color(0xFFE3ECF8), fontSize = if (focused) 17.sp else 16.sp, fontWeight = if (focused) FontWeight.Black else FontWeight.Bold, maxLines = 1)
-            Text("${server.protocol.name}  ·  ${server.host}:${server.port}", color = Color(0xFF9FB1C8), fontSize = 12.sp, maxLines = 1)
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(server.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(server.protocol.name, color = Color(0xFF9FB1C8), fontSize = 10.sp, maxLines = 1)
+            }
+            Button(
+                onClick = onConnect,
+                modifier = Modifier.fillMaxWidth().height(34.dp).onFocusChanged { buttonFocused = it.isFocused },
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = if (buttonFocused || selected) Color(0xFF1CA8C0) else Color(0xFF40516B))
+            ) { Text("اتصال", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
         }
-        Button(onClick = onDelete, modifier = Modifier.height(36.dp).onFocusChanged { deleteFocused = it.isFocused }, colors = ButtonDefaults.buttonColors(containerColor = if (deleteFocused) Color(0xFFD34D5D) else Color(0xFF40516B))) { Text("حذف", fontSize = 12.sp, fontWeight = if (deleteFocused) FontWeight.Black else FontWeight.SemiBold) }
     }
 }
